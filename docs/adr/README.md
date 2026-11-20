@@ -1,0 +1,24 @@
+# Registros de decisión
+
+Solo las decisiones de un solo sentido (caras de revertir) tienen registro aquí. Las reversibles están en la espina de decisiones de [architecture.md](../architecture.md#15-espina-de-decisiones).
+
+| ID | Título | Estado | Fecha |
+|---|---|---|---|
+| [ADR-0001](ADR-0001-monolito-modular-go.md) | Servidor autoritativo como monolito modular en Go, con el arnés de evaluación como cliente HTTP en Python | Aceptado | 2026-11-19 |
+| [ADR-0002](ADR-0002-turno-en-dos-fases.md) | Turno en dos fases: decisión restringida por esquema, validación determinista, habla | Aceptado; sujeto a la medición de M1 | 2026-11-19 |
+| [ADR-0003](ADR-0003-sqlite-por-sesion.md) | Un archivo SQLite por sesión y búsqueda vectorial exacta en proceso | Aceptado | 2026-11-19 |
+| [ADR-0004](ADR-0004-limites-por-recuperacion.md) | Los límites de conocimiento se imponen en la recuperación, no en el prompt | Aceptado | 2026-11-19 |
+| [ADR-0005](ADR-0005-inferencia-local-primero.md) | Inferencia local primero con modelos abiertos fijados; el modelo alojado es brazo de comparación y motor de la demo | Aceptado; modelo predeterminado sujeto a M1 | 2026-11-19 |
+
+## Registro de dependencias
+
+Cada dependencia nueva añade una línea aquí en el mismo commit que la introduce. Hasta la tarea T-001 la tabla está vacía a propósito: las candidatas están en [architecture.md](../architecture.md#17-dependencias-previstas) y sus datos se confirman al añadirlas.
+
+| Dependencia | Versión fijada | Licencia | Mantenimiento (último lanzamiento, mantenedores) | Costo de salida | Introducida en |
+|---|---|---|---|---|---|
+
+## Cómo se añade un registro
+
+1. Copiar la estructura de cualquiera de los existentes: estado, reversibilidad, contexto, impulsores, decisión, consecuencias (positivas, negativas, riesgos, puntos de sensibilidad, puntos de compromiso), alternativas, notas de implementación.
+2. Numerar de forma consecutiva; el nombre de archivo lleva un resumen en minúsculas.
+3. Un registro aceptado no se edita para cambiar la decisión: se añade uno nuevo que lo sustituye y se marca el anterior como "Sustituido por ADR-00NN".

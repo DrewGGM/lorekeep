@@ -1,0 +1,73 @@
+# --- Model weights and local inference caches (never commit) ---
+*.gguf
+*.ggml
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.mlmodel
+models/
+weights/
+.ollama/
+.cache/huggingface/
+llama.cpp/
+
+# --- Runtime data: per-session worlds, built lore index, traces ---
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# --- Secrets and local configuration ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Go ---
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.txt
+coverage.html
+vendor/
+
+# --- Web client (TypeScript / React / Vite) ---
+node_modules/
+web/dist/
+web/.vite/
+web/coverage/
+web/playwright-report/
+web/test-results/
+*.tsbuildinfo
+.pnpm-store/
+
+# --- Evaluation harness (Python / uv) ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# Raw per-turn transcripts of evaluation runs are large and reproducible;
+# only the summarized results under eval/results/ are versioned.
+eval/runs/
+eval/labels/*.tmp
+
+# --- Editors and OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Logs ---
+*.log
+logs/

@@ -32,7 +32,12 @@ const (
 	modeEval          = "eval"
 	modePublic        = "public"
 	readHeaderTimeout = 5 * time.Second
-	shutdownTimeout   = 10 * time.Second
+	// readTimeout bounds headers and body together, so a client cannot hold
+	// a connection by trickling its 8 KB body. There is no WriteTimeout: it
+	// would cut the turn stream.
+	readTimeout     = 10 * time.Second
+	idleTimeout     = 60 * time.Second
+	shutdownTimeout = 10 * time.Second
 	// smokeTimeout bounds the whole smoke turn, well inside the 120 s the
 	// install job allows.
 	smokeTimeout = 60 * time.Second
@@ -74,7 +79,8 @@ type config struct {
 // with T-014.
 func serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
-	provider := flags.String("provider", "ollama", "model provider: fake, ollama or openaicompat (only fake so far)")
+	provider := flags.String("provider", envOr("LOREKEEP_PROVIDER", "ollama"),
+		"model provider: fake, ollama or openaicompat (only fake so far); defaults to LOREKEEP_PROVIDER")
 	smoke := flags.Bool("smoke", false, "play one turn against the started server, then exit")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -135,7 +141,8 @@ func (c config) check() error {
 func listen(addr string, h http.Handler) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: readHeaderTimeout}
+	srv := newServer(h)
+	srv.Addr = addr
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
 	fmt.Println("lorekeep: serving http://" + addr)
@@ -147,6 +154,10 @@ func listen(addr string, h http.Handler) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+func newServer(h http.Handler) *http.Server {
+	return &http.Server{Handler: h, ReadHeaderTimeout: readHeaderTimeout, ReadTimeout: readTimeout, IdleTimeout: idleTimeout}
 }
 
 func envOr(key, fallback string) string {
@@ -164,7 +175,7 @@ func smokeServe(addr string, h http.Handler) error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: h, ReadHeaderTimeout: readHeaderTimeout}
+	srv := newServer(h)
 	go func() { _ = srv.Serve(ln) }()
 	ctx, cancel := context.WithTimeout(context.Background(), smokeTimeout)
 	defer cancel()

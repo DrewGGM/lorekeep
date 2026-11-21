@@ -282,7 +282,8 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - [x] El servidor sirve `web/dist` en `/` desde el mismo origen que la API.
   - [x] `task up -- --provider fake` abre la pantalla jugable en `127.0.0.1:8787`.
   - [x] `web/e2e/turn.spec.ts`: crear sesión, hablar con Maren con `[[propose:end_conversation]]`, ver la línea de sistema y después el habla. `task e2e` la corre con el servidor en modo simulado.
-  - [x] CI añade los trabajos `itest`, `smoke`, `install` (clon limpio y `task up -- --provider fake --smoke` con límite de 120 s en el paso), `e2e`, `audit` y `cover` (sin umbrales hasta M2), todos requeridos en `main`.
+  - [x] CI añade los trabajos `itest`, `smoke`, `install` (clon limpio y `task up -- --provider fake --smoke` con límite de 120 s en el paso), `e2e`, `audit` y `cover` (sin umbrales hasta M2).
+  - [ ] Esos trabajos son comprobaciones requeridas en `main` (protección de rama: pendiente hasta que el repositorio tenga remoto).
 - **Verify:** `task up -- --provider fake --smoke && task e2e`
 - **Fuera de alcance:** imagen de contenedor (T-071)
 - **Riesgo → mitigación:** el trabajo `install` mide también la instalación de herramientas → el límite de 120 s se aplica solo al paso de arranque.

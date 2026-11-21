@@ -6,11 +6,18 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"lorekeep/internal/api"
 	"lorekeep/internal/llm"
+	"lorekeep/internal/mind"
+	"lorekeep/internal/session"
+	"lorekeep/internal/world"
 )
 
 // TH-6: the speech call's system messages carry only what the server can
@@ -113,4 +120,34 @@ func TestTurnInProgressIsRefused(t *testing.T) {
 	}
 	// The lock is released with the turn.
 	h.stream(c, turnC, "maren", "Hello again?")
+}
+
+// serve's http.Server sets a ReadTimeout against clients that trickle the
+// body. net/http lifts that deadline once the body is read, so a turn that
+// streams for longer than the timeout still ends with done.
+func TestTurnOutlivesTheServerReadTimeout(t *testing.T) {
+	def, err := world.Load(os.DirFS("../../worlddata"))
+	if err != nil {
+		t.Fatalf("world.Load: %v", err)
+	}
+	store, err := session.OpenStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("OpenStore: %v", err)
+	}
+	srv := httptest.NewUnstartedServer(api.New(api.Deps{
+		Store: store, World: def, Mode: "local", Provider: "fake",
+		Mind: mind.New(mind.Deps{World: def, LLM: fakeModel(), TraceDB: store.AppDB()}),
+	}))
+	srv.Config.ReadTimeout = 100 * time.Millisecond
+	srv.Start()
+	t.Cleanup(func() {
+		srv.Close()
+		_ = store.Close()
+	})
+	h := &harness{t: t, srv: srv, store: store, router: contractRouter(t)}
+	c := h.create()
+	events := h.stream(c, turnA, "maren", "Take your time. [[delay:150]]")
+	if names := eventNames(events); names[len(names)-1] != "done" {
+		t.Errorf("events = %v, want the turn to end with done", names)
+	}
 }

@@ -6,6 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -41,7 +43,13 @@ func traceCmd(args []string) error {
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
-	store, err := session.OpenStore(envOr("LOREKEEP_DATA_DIR", "data"))
+	dir := envOr("LOREKEEP_DATA_DIR", "data")
+	// OpenStore creates a missing store, so a mistyped directory would
+	// otherwise report zero turns.
+	if _, err := os.Stat(filepath.Join(dir, "app.db")); err != nil {
+		return fmt.Errorf("trace stats: no app.db in %s: %w", dir, err)
+	}
+	store, err := session.OpenStore(dir)
 	if err != nil {
 		return err
 	}

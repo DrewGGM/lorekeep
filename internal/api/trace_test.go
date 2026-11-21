@@ -111,3 +111,32 @@ func traceRows(t *testing.T, h *harness) []map[string]any {
 	}
 	return out
 }
+
+// The fake waits [[delay]] before each of the two calls, so every timed
+// stage has a known lower bound.
+func TestTraceTimesTheTurnStages(t *testing.T) {
+	h, _, _ := newTurnHarness(t, fakeModel())
+	c := h.create()
+	h.stream(c, turnA, "maren", "Take your time. [[delay:30]]")
+	rows := traceRows(t, h)
+	if len(rows) != 1 {
+		t.Fatalf("trace rows = %d, want 1", len(rows))
+	}
+	least := map[string]int64{"t_decide_ms": 30, "t_ttft_ms": 60, "t_speak_ms": 30, "t_total_ms": 60}
+	for col, floor := range least {
+		if ms, _ := rows[0][col].(int64); ms < floor {
+			t.Errorf("%s = %v, want at least %d", col, rows[0][col], floor)
+		}
+	}
+}
+
+// A turn that fails after the presence check still leaves its trace row.
+func TestTraceRecordsFailedTurn(t *testing.T) {
+	h, _, _ := newTurnHarness(t, failingSpeech{fakeModel()})
+	c := h.create()
+	h.stream(c, turnA, "maren", "Good evening.")
+	rows := traceRows(t, h)
+	if len(rows) != 1 || rows[0]["status"] != "failed" {
+		t.Fatalf("trace rows = %v, want one with status failed", rows)
+	}
+}

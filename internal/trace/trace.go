@@ -38,20 +38,25 @@ func (s Stage) String() string { return stageNames[s] }
 // a stage never marked took no time, because the turn does not have it yet.
 type Span struct {
 	turnID      string
+	now         func() time.Time
 	start, last time.Time
 	ms          [stageCount]int64
 }
 
 // Start begins timing the turn turnID.
-func Start(turnID string) *Span {
-	now := time.Now()
-	return &Span{turnID: turnID, start: now, last: now}
+func Start(turnID string) *Span { return start(turnID, time.Now) }
+
+// start takes the clock as an argument so tests can give each stage a
+// known duration.
+func start(turnID string, now func() time.Time) *Span {
+	t := now()
+	return &Span{turnID: turnID, now: now, start: t, last: t}
 }
 
 // Mark ends stage now. Marking TTFT records the time since Start and leaves
 // the stage in progress untouched.
 func (s *Span) Mark(stage Stage) {
-	now := time.Now()
+	now := s.now()
 	if stage == TTFT {
 		s.ms[TTFT] = now.Sub(s.start).Milliseconds()
 		return
@@ -63,7 +68,7 @@ func (s *Span) Mark(stage Stage) {
 // Finish returns t with the turn identifier, start time and stage durations
 // of the span, Total included.
 func (s *Span) Finish(t TurnTrace) TurnTrace {
-	s.ms[Total] = time.Since(s.start).Milliseconds()
+	s.ms[Total] = s.now().Sub(s.start).Milliseconds()
 	t.TurnID, t.Started, t.Ms = s.turnID, s.start, s.ms
 	return t
 }

@@ -170,6 +170,15 @@ func SaveTurn(tx *sql.Tx, t TurnRow) error {
 	return nil
 }
 
+// NextTurnSeq returns the sequence number the next turn of the session takes.
+func NextTurnSeq(tx *sql.Tx) (int, error) {
+	var seq int
+	if err := tx.QueryRow(`SELECT COALESCE(MAX(seq), 0) + 1 FROM turn`).Scan(&seq); err != nil {
+		return 0, fmt.Errorf("next turn seq: %w", err)
+	}
+	return seq, nil
+}
+
 // GetTurn returns the turn with id; the boolean is false if there is none.
 func GetTurn(tx *sql.Tx, id string) (TurnRow, bool, error) {
 	var t TurnRow

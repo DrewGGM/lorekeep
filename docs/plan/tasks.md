@@ -36,7 +36,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-006 Persistencia del estado del mundo y de los turnos
 - [x] T-007 API de sesiones, estado y salud
 - [x] T-008 Puerto de modelo, adaptador simulado y suite de contrato
-- [ ] T-009 Turno en dos fases con flujo SSE
+- [x] T-009 Turno en dos fases con flujo SSE
 - [ ] T-010 Arnés de evaluación y suite de humo
 - [ ] T-011 Traza por turno
 - [ ] T-012 Cliente web de una pantalla
@@ -204,12 +204,12 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `world.Apply`, `world.DecisionSchema`, `mind.SaveState`, `session.SaveTurn`, `llm.Client`
   - *Produce:* campo `Mind *mind.Mind` en `api.Deps` · `mind.Deps{World *world.Definition; LLM llm.Client}` · `mind.New(d Deps) *Mind` · `(*Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, emit func(StreamEvent)) (TurnResult, error)` · `TurnInput{TurnID, CharacterID, Text string}` · `StreamEvent{Type string; Data any}` · `mind.PromptVersion = "p-001"`
 - **Terminado cuando:**
-  - [ ] Llamada de decisión con esquema derivado del catálogo, temperatura 0, ≤ 60 tokens; cada propuesta pasa por `world.Apply`; estado y eventos se persisten en una transacción; luego la llamada de habla, ≤ 120 tokens, recibe aplicadas y rechazadas con su motivo.
-  - [ ] El evento `decision` se emite antes del primer `speech.delta`; después `state` y `done` (AC-1).
-  - [ ] Personaje ausente: 409 `CHARACTER_NOT_PRESENT` y el simulado no recibe ninguna llamada (AC-2).
-  - [ ] Función de aptitud de ADR-0002: con el simulado proponiendo una acción imposible, el estado no cambia, el rechazo está en el evento `decision` y el prompt de habla contiene el motivo.
-  - [ ] El texto del jugador entra al prompt dentro de un bloque delimitado, atribuido al viajero, truncado a 300 caracteres y sin caracteres de control (AD-6).
-  - [ ] Las respuestas SSE se validan contra `api/openapi.yaml`.
+  - [x] Llamada de decisión con esquema derivado del catálogo, temperatura 0, ≤ 60 tokens; cada propuesta pasa por `world.Apply`; estado y eventos se persisten en una transacción; luego la llamada de habla, ≤ 120 tokens, recibe aplicadas y rechazadas con su motivo.
+  - [x] El evento `decision` se emite antes del primer `speech.delta`; después `state` y `done` (AC-1).
+  - [x] Personaje ausente: 409 `CHARACTER_NOT_PRESENT` y el simulado no recibe ninguna llamada (AC-2).
+  - [x] Función de aptitud de ADR-0002: con el simulado proponiendo una acción imposible, el estado no cambia, el rechazo está en el evento `decision` y el prompt de habla contiene el motivo.
+  - [x] El texto del jugador entra al prompt dentro de un bloque delimitado, atribuido al viajero, truncado a 300 caracteres y sin caracteres de control (AD-6).
+  - [x] Las respuestas SSE se validan contra `api/openapi.yaml`.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run TestTurn`
 - **Fuera de alcance:** idempotencia (T-017), traza (T-011), memoria y lore en el prompt (T-038), tiempos máximos (T-035)
 - **Riesgo → mitigación:** el esquema se escribe a mano y diverge del catálogo → se toma siempre de `world.DecisionSchema` (T-004).

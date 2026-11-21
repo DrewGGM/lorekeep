@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 
+	"lorekeep/internal/mind"
 	"lorekeep/internal/session"
 	"lorekeep/internal/world"
 )
@@ -19,12 +20,14 @@ const maxBodyBytes = 8 << 10
 var errTrailingData = errors.New("data after the JSON value")
 
 // Deps is what the handlers need. Mode is the LOREKEEP_MODE value recorded
-// with each session; Provider is the model provider name /v1/health reports.
+// with each session; Provider is the model provider name /v1/health reports;
+// Mind runs the turns.
 type Deps struct {
 	Store    *session.Store
 	World    *world.Definition
 	Mode     string
 	Provider string
+	Mind     *mind.Mind
 }
 
 type server struct {
@@ -38,12 +41,13 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("POST /v1/sessions", s.createSession)
 	mux.HandleFunc("GET /v1/sessions/{id}/state", s.withSession(s.getState))
 	mux.HandleFunc("DELETE /v1/sessions/{id}", s.withSession(s.deleteSession))
+	mux.HandleFunc("POST /v1/sessions/{id}/turns", s.withSession(s.createTurn))
 	mux.HandleFunc("GET /v1/health", s.health)
 	return mux
 }
 
-// health reports the circuit as closed: it opens only after model calls
-// fail, and no handler calls the model yet.
+// health reports the circuit as closed: no provider tracks failed calls yet
+// (the breaker arrives with T-041).
 func (s *server) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":   "ok",

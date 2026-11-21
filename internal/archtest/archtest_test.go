@@ -36,8 +36,11 @@ var rules = []rule{
 		allowed: worldStateFile,
 	},
 	{
-		name:    "SQL updating or deleting world_event",
-		pattern: regexp.MustCompile(`(?i)()\b(UPDATE(\s+OR\s+\w+)?|DELETE\s+FROM)\s+world_event\b`),
+		// An upsert or REPLACE overwrites an event row as surely as UPDATE.
+		// The upsert must sit in the same string literal as the insert.
+		name: "SQL updating, replacing or deleting world_event",
+		pattern: regexp.MustCompile(`(?i)()(\b(UPDATE(\s+OR\s+\w+)?|DELETE\s+FROM|REPLACE\s+INTO|INSERT\s+OR\s+REPLACE\s+INTO)\s+world_event\b` +
+			"|\\bINTO\\s+world_event\\b[^`\"]*\\bON\\s+CONFLICT\\b[^`\"]*\\bDO\\s+UPDATE\\b)"),
 	},
 	{
 		name:    "call to session.SaveWorld",
@@ -110,6 +113,10 @@ func TestScannerFlagsEachViolation(t *testing.T) {
 		{name: "update world_event inside worldstate.go", file: worldStateFile, src: "UPDATE world_event SET type = ?", want: 1},
 		{name: "delete from world_event", file: "internal/session/store.go", src: "DELETE FROM world_event", want: 1},
 		{name: "insert into world_event", file: worldStateFile, src: "INSERT INTO world_event (type) VALUES (?)", want: 0},
+		{name: "insert or replace into world_event", file: worldStateFile, src: "INSERT OR REPLACE INTO world_event (id) VALUES (?)", want: 1},
+		{name: "replace into world_event", file: "internal/mind/x.go", src: "REPLACE INTO world_event (id) VALUES (?)", want: 1},
+		{name: "upsert into world_event", file: worldStateFile, src: "INSERT INTO world_event (id, type) VALUES (?, ?)\n\tON CONFLICT(id) DO UPDATE SET type = excluded.type", want: 1},
+		{name: "insert into world_event that skips a duplicate", file: worldStateFile, src: "INSERT INTO world_event (id) VALUES (?) ON CONFLICT DO NOTHING", want: 0},
 		{name: "session.SaveWorld call outside persist.go", file: "internal/api/x.go", src: "session.SaveWorld(tx, rows)", want: 1},
 		{name: "unqualified SaveWorld call inside session", file: "internal/session/store.go", src: "return SaveWorld(tx, rows)", want: 1},
 		{name: "session.SaveWorld call in persist.go", file: persistFile, src: "session.SaveWorld(tx, rows)", want: 0},

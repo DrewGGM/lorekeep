@@ -35,7 +35,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-005 Carga del mundo y datos mínimos
 - [x] T-006 Persistencia del estado del mundo y de los turnos
 - [x] T-007 API de sesiones, estado y salud
-- [ ] T-008 Puerto de modelo, adaptador simulado y suite de contrato
+- [x] T-008 Puerto de modelo, adaptador simulado y suite de contrato
 - [ ] T-009 Turno en dos fases con flujo SSE
 - [ ] T-010 Arnés de evaluación y suite de humo
 - [ ] T-011 Traza por turno
@@ -185,10 +185,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `llm.Message{Role, Content string}` · `llm.ChatRequest{Messages []Message; Schema json.RawMessage; MaxTokens int; Temperature float64; Seed int64; Priority Priority}` · `llm.ChatResult{Text string; PromptTokens, CompletionTokens int; TTFT, Total time.Duration; Model string}` · `type Client interface{ Chat(ctx context.Context, req ChatRequest, onDelta func(string)) (ChatResult, error) }` · `llm.NewFake(s FakeScript) Client` · `llm.DefaultFakeScript() FakeScript` · `llmtest.Run(t *testing.T, newClient func(t *testing.T) llm.Client)`
 - **Terminado cuando:**
-  - [ ] El simulado decide su respuesta solo a partir del guion y del contenido del prompt: con `Schema`, devuelve JSON conforme; sin él, texto en varios fragmentos.
-  - [ ] Si el texto del jugador contiene `[[propose:<tipo>:<arg>:<arg>]]`, el simulado propone esa acción (lo usan humo, pruebas de integración y e2e); si contiene `[[delay:<ms>]]`, espera respetando la cancelación.
-  - [ ] Tokens simulados deterministas: `ceil(len(texto)/4)`.
-  - [ ] `llmtest.Run` comprueba: fragmentos múltiples, salida conforme al esquema, cancelación por contexto en menos de 200 ms, tokens de entrada y salida mayores que cero. Pasa contra el simulado.
+  - [x] El simulado decide su respuesta solo a partir del guion y del contenido del prompt: con `Schema`, devuelve JSON conforme; sin él, texto en varios fragmentos.
+  - [x] Si el texto del jugador contiene `[[propose:<tipo>:<arg>:<arg>]]`, el simulado propone esa acción (lo usan humo, pruebas de integración y e2e); si contiene `[[delay:<ms>]]`, espera respetando la cancelación.
+  - [x] Tokens simulados deterministas: `ceil(len(texto)/4)`.
+  - [x] `llmtest.Run` comprueba: fragmentos múltiples, salida conforme al esquema, cancelación por contexto en menos de 200 ms, tokens de entrada y salida mayores que cero. Pasa contra el simulado.
 - **Verify:** `go test ./internal/llm/... -count=1 -run TestContract`
 - **Fuera de alcance:** Ollama (T-014), planificador (T-034), proveedor alojado (T-041)
 - **Riesgo → mitigación:** el simulado acaba probando que el simulado funciona → las pruebas de `mind` afirman sobre el estado y la traza, nunca sobre lo que el simulado recibió.

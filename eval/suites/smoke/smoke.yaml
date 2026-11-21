@@ -1,0 +1,38 @@
+# Smoke suite: one session of 30 live turns against the fake model
+# (evaluation plan section 2). The [[propose:...]] tags make the fake propose
+# actions, so proposals and rejections are exercised too: end_conversation is
+# applied, an unknown place and an unknown action are rejected. No turn moves
+# Maren, so every turn finds her in the Relay Hall.
+suite: smoke
+id: smoke-01
+steps:
+  - say: {to: maren, text: "Good afternoon."}
+  - say: {to: maren, text: "Is this the relay post?"}
+  - say: {to: maren, text: "What are those cords on the floor?"}
+  - say: {to: maren, text: "How long do they take to dry?"}
+  - say: {to: maren, text: "Can you read a message from the knots alone?"}
+  - say: {to: maren, text: "I will leave you to your work. [[propose:end_conversation]]"}
+  - say: {to: maren, text: "Sorry, one more question."}
+  - say: {to: maren, text: "Would you show me the way to the lighthouse? [[propose:move_to:lighthouse]]"}
+  - say: {to: maren, text: "When does the tide turn today?"}
+  - say: {to: maren, text: "Is the causeway safe after dark?"}
+  - say: {to: maren, text: "Could you lend me a cord? [[propose:give_item:cord]]"}
+  - say: {to: maren, text: "Who taught you the knots?"}
+  - say: {to: maren, text: "Do travellers often pass through here?"}
+  - say: {to: maren, text: "What is the Tesmora knot for?"}
+  - say: {to: maren, text: "Does anyone else read the cords?"}
+  - say: {to: maren, text: "Good day, then. [[propose:end_conversation]]"}
+  - say: {to: maren, text: "I am back. The wind turned me around."}
+  - say: {to: maren, text: "Is there somewhere to sleep nearby?"}
+  - say: {to: maren, text: "Walk me there and give me a cord. [[propose:move_to:inn]] [[propose:give_item:cord]]"}
+  - say: {to: maren, text: "Does the post open every day?"}
+  - say: {to: maren, text: "How many cords come in each week?"}
+  - say: {to: maren, text: "Do you ever get the knots wrong?"}
+  - say: {to: maren, text: "What happens to a cord once it is read?"}
+  - say: {to: maren, text: "I should not hurry you. [[propose:end_conversation]]"}
+  - say: {to: maren, text: "Is the Relay Hall old?"}
+  - say: {to: maren, text: "Who built it?"}
+  - say: {to: maren, text: "Do you like living by the tide?"}
+  - say: {to: maren, text: "What should a stranger never do here?"}
+  - say: {to: maren, text: "Thank you for your patience."}
+  - say: {to: maren, text: "Farewell, cordwright. [[propose:end_conversation]]"}

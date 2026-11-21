@@ -12,6 +12,9 @@ tasks:
     cmds:
       - go run {{.GOLANGCI_LINT}} run ./...
       - task: lint:api
+      - uv run --frozen --directory eval ruff check .
+      - uv run --frozen --directory eval ruff format --check .
+      - uv run --frozen --directory eval mypy --strict src
 
   lint:api:
     desc: Lint the OpenAPI contract
@@ -27,6 +30,7 @@ tasks:
     desc: Unit tests
     cmds:
       - go test ./... -count=1
+      - uv run --frozen --directory eval pytest -m "not integration"
 
   test:race:
     desc: Unit tests with the race detector (needs cgo)
@@ -51,12 +55,14 @@ tasks:
   eval:smoke:
     desc: Deterministic smoke evaluation with the fake model
     cmds:
-      - echo "not available until T-010" && exit 1
+      # Builds bin/lorekeep, then runs the suite twice against a fresh eval
+      # server each time and fails if the two metrics.json files differ.
+      - uv run --frozen --directory eval lorekeep-eval smoke --twice
 
   eval:
     desc: Live evaluation
     cmds:
-      - echo "not available until T-010" && exit 1
+      - echo "not available until T-044" && exit 1
 
   bench:
     desc: Decision bench against a local model
@@ -67,6 +73,7 @@ tasks:
     desc: Vulnerability scan
     cmds:
       - go tool govulncheck ./...
+      - uv run --frozen --directory eval pip-audit
 
   up:
     desc: Run server and client locally

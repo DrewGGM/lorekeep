@@ -10,6 +10,7 @@ permissions:
 
 env:
   TASK_VERSION: v3.54.0
+  UV_VERSION: 0.11.19
 
 jobs:
   lint:
@@ -22,6 +23,9 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go mod verify
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
       - run: go install github.com/go-task/task/v3/cmd/task@${{ env.TASK_VERSION }}
       - run: task lint
 
@@ -39,6 +43,9 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go mod verify
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
       - run: go install github.com/go-task/task/v3/cmd/task@${{ env.TASK_VERSION }}
       - run: task test
 

@@ -37,7 +37,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-007 API de sesiones, estado y salud
 - [x] T-008 Puerto de modelo, adaptador simulado y suite de contrato
 - [x] T-009 Turno en dos fases con flujo SSE
-- [ ] T-010 Arnés de evaluación y suite de humo
+- [x] T-010 Arnés de evaluación y suite de humo
 - [ ] T-011 Traza por turno
 - [ ] T-012 Cliente web de una pantalla
 - [ ] T-013 Arranque con un comando, prueba de navegador y CI completa
@@ -225,10 +225,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* API de T-007 y T-009
   - *Produce:* paquete `lorekeep_eval` con el comando `lorekeep-eval smoke [--twice]` · `client.Client(base_url).create_session() -> Session` · `Session.turn(character_id, text, turn_id=None) -> TurnTranscript` (eventos SSE en orden, tiempo al primer `speech.delta` y a `done` medidos en el cliente)
 - **Terminado cuando:**
-  - [ ] `smoke` compila el binario en `bin/`, lo arranca con `LOREKEEP_MODE=eval`, `--provider fake`, `LOREKEEP_DATA_DIR` temporal y un puerto libre de 127.0.0.1, espera `/v1/health`, ejecuta `smoke.yaml` y apaga el servidor.
-  - [ ] Escribe `metrics.json` (claves ordenadas, solo valores deterministas: turnos, propuestas, rechazos, tokens) y `timings.json` aparte.
-  - [ ] `--twice` corre dos veces y sale con 1 si los dos `metrics.json` difieren en un byte.
-  - [ ] `task lint` incluye `ruff check`, `ruff format --check` y `mypy --strict src`; `task test` incluye `pytest -m "not integration"`; `task eval:smoke` corre `lorekeep-eval smoke --twice`; dependencias (`httpx`, `pydantic`, `pyyaml`, `pytest`, `ruff`, `mypy`, `pip-audit`) en el registro.
+  - [x] `smoke` compila el binario en `bin/`, lo arranca con `LOREKEEP_MODE=eval`, `--provider fake`, `LOREKEEP_DATA_DIR` temporal y un puerto libre de 127.0.0.1, espera `/v1/health`, ejecuta `smoke.yaml` y apaga el servidor.
+  - [x] Escribe `metrics.json` (claves ordenadas, solo valores deterministas: turnos, propuestas, rechazos, tokens) y `timings.json` aparte.
+  - [x] `--twice` corre dos veces y sale con 1 si los dos `metrics.json` difieren en un byte.
+  - [x] `task lint` incluye `ruff check`, `ruff format --check` y `mypy --strict src`; `task test` incluye `pytest -m "not integration"`; `task eval:smoke` corre `lorekeep-eval smoke --twice`; dependencias (`httpx`, `pydantic`, `pyyaml`, `pytest`, `ruff`, `mypy`, `pip-audit`) en el registro.
 - **Verify:** `task eval:smoke`
 - **Fuera de alcance:** suites de calidad, jueces, generadores (M3 en adelante)
 - **Riesgo → mitigación:** orden de iteración de diccionarios o flotantes con más decimales rompen la igualdad → serialización con claves ordenadas y redondeo fijo.

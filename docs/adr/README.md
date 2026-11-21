@@ -20,6 +20,7 @@ Cada dependencia nueva añade una línea aquí en el mismo commit que la introdu
 | `golangci-lint` (vía `go run` en `Taskfile.yml`) | v2.15.0 | GPL-3.0 (herramienta, no se enlaza) | golangci, activo; v2.15.0 publicada 2026-10-16 | Medio: `.golangci.yml` se traduce a `go vet`, `staticcheck` y revisión | T-001 |
 | Task (`go-task`, instalado en CI con `go install`) | v3.54.0 | MIT | go-task, activo; v3.54.0 publicada 2026-10-01 | Bajo: los comandos subyacentes están en `CONTRIBUTING.md` | T-001 |
 | Redocly CLI (`@redocly/cli`, vía `npx` en `Taskfile.yml`) | 2.76.0 | MIT | Redocly, activo; 2.76.0 publicada 2026-11-05 | Bajo: solo `task lint:api`; cualquier linter de OpenAPI 3.0 lo sustituye | T-002 |
+| `modernc.org/sqlite` (controlador SQLite en Go puro; sus dependencias indirectas son BSD-3-Clause o MIT) | v1.62.0 | BSD-3-Clause | cznic y colaboradores, activo; v1.62.0 publicada 2026-11-07 | Bajo: solo lo importa `internal/session/store.go`; el SQL es estándar y otro controlador lo sustituye cambiando el nombre del controlador y el DSN | T-003 |
 
 ## Cómo se añade un registro
 

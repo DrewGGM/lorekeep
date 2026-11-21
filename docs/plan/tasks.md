@@ -30,7 +30,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 
 - [x] T-001 Andamiaje del repositorio, Task, linters y CI
 - [x] T-002 Contrato OpenAPI del esqueleto
-- [ ] T-003 Almacén de sesiones en SQLite
+- [x] T-003 Almacén de sesiones en SQLite
 - [ ] T-004 Núcleo del motor de reglas
 - [ ] T-005 Carga del mundo y datos mínimos
 - [ ] T-006 Persistencia del estado del mundo y de los turnos
@@ -88,12 +88,12 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `session.OpenStore(dataDir string) (*Store, error)` · `(*Store) Create(ctx context.Context, opts CreateOpts) (*Session, string, error)` (devuelve el token en claro una sola vez) · `(*Store) Open(ctx context.Context, id, token string) (*Session, error)` · `(*Store) Delete(ctx context.Context, id string) error` · `(*Store) AppDB() *sql.DB` · `(*Session) ID() string` · `(*Session) Tx(ctx context.Context, fn func(*sql.Tx) error) error` · `session.ErrNotFound` · `CreateOpts{Mode string; Arm json.RawMessage; Seed int64; WorldHash string; IPHash string}`
 - **Terminado cuando:**
-  - [ ] La migración de sesión crea `character_state`, `item_state`, `flag`, `clock`, `edge`, `world_event`, `plan_block` y `turn` según el diagrama de architecture §7; la global crea `session` e `incident`. Migraciones embebidas y numeradas.
-  - [ ] Identificador y token de 256 bits aleatorios; en `app.db` solo se guarda el resumen SHA-256 del token.
-  - [ ] Dado un identificador válido con token incorrecto, cuando se llama a `Open`, entonces devuelve `ErrNotFound`, igual que para un identificador inexistente.
-  - [ ] Prueba de aislamiento de ADR-0003: se crean dos sesiones, se escribe en una y el archivo de la otra conserva tamaño y suma de comprobación.
-  - [ ] Tras `Delete`, no queda en `dataDir` ningún archivo cuyo nombre contenga el identificador.
-  - [ ] WAL y `synchronous=NORMAL`; controlador `modernc.org/sqlite` (línea añadida al registro de dependencias de docs/adr/README.md).
+  - [x] La migración de sesión crea `character_state`, `item_state`, `flag`, `clock`, `edge`, `world_event`, `plan_block` y `turn` según el diagrama de architecture §7; la global crea `session` e `incident`. Migraciones embebidas y numeradas.
+  - [x] Identificador y token de 256 bits aleatorios; en `app.db` solo se guarda el resumen SHA-256 del token.
+  - [x] Dado un identificador válido con token incorrecto, cuando se llama a `Open`, entonces devuelve `ErrNotFound`, igual que para un identificador inexistente.
+  - [x] Prueba de aislamiento de ADR-0003: se crean dos sesiones, se escribe en una y el archivo de la otra conserva tamaño y suma de comprobación.
+  - [x] Tras `Delete`, no queda en `dataDir` ningún archivo cuyo nombre contenga el identificador.
+  - [x] WAL y `synchronous=NORMAL`; controlador `modernc.org/sqlite` (línea añadida al registro de dependencias de docs/adr/README.md).
 - **Verify:** `go test ./internal/session/... -count=1`
 - **Fuera de alcance:** límites por sesión y por IP (T-066), recolector (T-068), turnos (T-006, T-017)
 - **Riesgo → mitigación:** comparar tokens con `==` filtra por tiempo → comparación de resúmenes en tiempo constante.

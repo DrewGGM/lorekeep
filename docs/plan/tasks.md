@@ -39,7 +39,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-009 Turno en dos fases con flujo SSE
 - [x] T-010 Arnés de evaluación y suite de humo
 - [x] T-011 Traza por turno
-- [ ] T-012 Cliente web de una pantalla
+- [x] T-012 Cliente web de una pantalla
 - [ ] T-013 Arranque con un comando, prueba de navegador y CI completa
 
 ---
@@ -260,11 +260,11 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `turnStream.reduce(state: TurnView, event: ServerEvent): TurnView` · `api.createSession(): Promise<SessionHandle>` · `api.sendTurn(h: SessionHandle, characterId: string, text: string, onEvent: (e: ServerEvent) => void): Promise<void>`
 - **Terminado cuando:**
-  - [ ] La pantalla muestra lugar, hora y personajes presentes; permite elegir personaje, escribir (máximo 500 caracteres) y ver el habla por fragmentos.
-  - [ ] Las acciones aplicadas y rechazadas del evento `decision` aparecen como líneas de sistema separadas del habla; `speech.replace` sustituye el texto mostrado.
-  - [ ] Toda salida del modelo se pinta como nodo de texto; prueba de componente con una respuesta que contiene `<script>` comprueba que no hay elemento creado (TH-12).
-  - [ ] `turnStream.test.ts` cubre cada tipo de evento y el orden `decision` → `speech.delta` → `state` → `done`, y un `error` a mitad.
-  - [ ] `task lint` incluye `pnpm -C web lint` y `pnpm -C web typecheck`; `task test` incluye `pnpm -C web test`.
+  - [x] La pantalla muestra lugar, hora y personajes presentes; permite elegir personaje, escribir (máximo 500 caracteres) y ver el habla por fragmentos.
+  - [x] Las acciones aplicadas y rechazadas del evento `decision` aparecen como líneas de sistema separadas del habla; `speech.replace` sustituye el texto mostrado.
+  - [x] Toda salida del modelo se pinta como nodo de texto; prueba de componente con una respuesta que contiene `<script>` comprueba que no hay elemento creado (TH-12).
+  - [x] `turnStream.test.ts` cubre cada tipo de evento y el orden `decision` → `speech.delta` → `state` → `done`, y un `error` a mitad.
+  - [x] `task lint` incluye `pnpm -C web lint` y `pnpm -C web typecheck`; `task test` incluye `pnpm -C web test`.
 - **Verify:** `pnpm -C web install --frozen-lockfile && pnpm -C web test && pnpm -C web typecheck`
 - **Fuera de alcance:** botones de acción, diario, avisos de tope y reproducción (T-072)
 - **Riesgo → mitigación:** lógica de eventos repartida en componentes → `turnStream.ts` es el único intérprete (CONTRIBUTING).

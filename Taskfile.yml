@@ -15,6 +15,8 @@ tasks:
       - uv run --frozen --directory eval ruff check .
       - uv run --frozen --directory eval ruff format --check .
       - uv run --frozen --directory eval mypy --strict src
+      - pnpm -C web lint
+      - pnpm -C web typecheck
 
   lint:api:
     desc: Lint the OpenAPI contract
@@ -31,6 +33,7 @@ tasks:
     cmds:
       - go test ./... -count=1
       - uv run --frozen --directory eval pytest -m "not integration"
+      - pnpm -C web test
 
   test:race:
     desc: Unit tests with the race detector (needs cgo)

@@ -29,7 +29,7 @@ Cada regla con umbral tiene un linter que la hace cumplir en `task lint`. Lo que
 ### 1.3 TypeScript
 
 - `tsc --noEmit` en modo estricto; `typescript-eslint` en configuración estricta; `@typescript-eslint/no-explicit-any: error`.
-- `react/no-danger: error`: ninguna salida del modelo pasa por `dangerouslySetInnerHTML` (TH-12).
+- `no-restricted-syntax` sobre el atributo `dangerouslySetInnerHTML` (el efecto de `react/no-danger`, cuyo plugin no admite ESLint 10): ninguna salida del modelo pasa por HTML (TH-12).
 - `web/src/turnStream.ts` es el único módulo que interpreta eventos del servidor; los componentes consumen su estado.
 
 ### 1.4 Python

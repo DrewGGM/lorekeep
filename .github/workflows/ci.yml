@@ -11,6 +11,7 @@ permissions:
 env:
   TASK_VERSION: v3.54.0
   UV_VERSION: 0.11.19
+  NODE_VERSION: "24"
 
 jobs:
   lint:
@@ -26,6 +27,14 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: ${{ env.UV_VERSION }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: pnpm -C web install --frozen-lockfile
       - run: go install github.com/go-task/task/v3/cmd/task@${{ env.TASK_VERSION }}
       - run: task lint
 
@@ -46,6 +55,14 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: ${{ env.UV_VERSION }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: pnpm -C web install --frozen-lockfile
       - run: go install github.com/go-task/task/v3/cmd/task@${{ env.TASK_VERSION }}
       - run: task test
 

@@ -31,6 +31,13 @@ Cada dependencia nueva añade una línea aquí en el mismo commit que la introdu
 | `ruff` (lint y formato de Python, grupo `dev`) | 0.17.6 | MIT | Astral, activo; 0.17.6 publicada 2026-11-19 | Bajo: la configuración son unas líneas de `eval/pyproject.toml`; flake8 y black la sustituyen | T-010 |
 | `mypy` (tipos estrictos sobre `eval/src`, grupo `dev`) | 2.4.1 | MIT | python/mypy, activo; 2.4.1 publicada 2026-10-28 | Bajo: las anotaciones son estándar; pyright las lee igual | T-010 |
 | `pip-audit` (vulnerabilidades de las dependencias de Python en `task audit`, grupo `dev`) | 2.10.1 | Apache-2.0 | PyPA y Trail of Bits, activo; 2.10.1 publicada 2026-06-10 | Bajo: una línea de `Taskfile.yml`; `osv-scanner` sobre `uv.lock` la sustituye | T-010 |
+| pnpm (gestor de paquetes de `web/`, fijado en `packageManager` e instalado en CI con `pnpm/action-setup`) | 11.17.0 | MIT | pnpm, activo; 11.17.0 publicada 2026-07-23 | Bajo: `package.json` es estándar; npm lo instala perdiendo `pnpm-lock.yaml` | T-012 |
+| `react` y `react-dom` (la pantalla del cliente) | 19.3.1 | MIT | Meta y colaboradores, activo; 19.3.1 publicada 2026-10-14 | Medio: una pantalla de cuatro componentes; reescribirla cuesta días (architecture §17) | T-012 |
+| `vite` y `@vitejs/plugin-react` (servidor de desarrollo y construcción de `web/dist`) | 8.3.8 y 6.3.0 | MIT | Equipo de Vite, activo; publicadas 2026-11-11 y 2026-11-09 | Bajo: la configuración son unas líneas; otro empaquetador de React la sustituye | T-012 |
+| `typescript` (tipos estrictos, `tsc -b`; la 6.0 es la última que admite `typescript-eslint`) | 6.0.3 | Apache-2.0 | Microsoft, activo; 6.0.3 publicada 2026-04-16 | Alto: todo el cliente está escrito en TypeScript | T-012 |
+| `vitest` y `jsdom` (pruebas del reductor y de componentes, sin biblioteca de pruebas aparte) | 5.1.1 y 31.0.1 | MIT | Equipo de Vitest y jsdom, activos; publicadas 2026-11-18 y 2026-11-13 | Bajo: `describe`/`it`/`expect` estándar; Jest los ejecuta con cambios mecánicos | T-012 |
+| `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@vitest/eslint-plugin`, `globals` (lint de `web/`) | 10.15.0, 10.0.1, 8.73.0, 7.1.1, 1.6.28, 17.14.0 | MIT | ESLint, typescript-eslint, Meta y Vitest, activos; publicadas entre 2026-02 y 2026-11 | Bajo: `web/eslint.config.js` es la única configuración; otro linter de TypeScript la sustituye | T-012 |
+| `@types/react`, `@types/react-dom`, `@types/node` (tipos de DefinitelyTyped) | 19.3.0, 19.3.0, 24.19.2 | MIT | DefinitelyTyped, activo; publicadas 2026-09 y 2026-10 | Bajo: solo tipos; desaparecen con sus paquetes | T-012 |
 
 ## Cómo se añade un registro
 

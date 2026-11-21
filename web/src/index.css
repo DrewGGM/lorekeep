@@ -1,0 +1,36 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1d1d1f;
+  background: #f6f4ef;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.log {
+  list-style: none;
+  padding: 0;
+}
+
+.system {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+  color: #5a5a5a;
+}
+
+.error {
+  color: #a1260d;
+}
+
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+textarea {
+  min-height: 4rem;
+}

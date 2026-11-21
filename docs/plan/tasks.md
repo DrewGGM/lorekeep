@@ -33,7 +33,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-003 Almacén de sesiones en SQLite
 - [x] T-004 Núcleo del motor de reglas
 - [x] T-005 Carga del mundo y datos mínimos
-- [ ] T-006 Persistencia del estado del mundo y de los turnos
+- [x] T-006 Persistencia del estado del mundo y de los turnos
 - [ ] T-007 API de sesiones, estado y salud
 - [ ] T-008 Puerto de modelo, adaptador simulado y suite de contrato
 - [ ] T-009 Turno en dos fases con flujo SSE
@@ -149,9 +149,9 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `session.Session.Tx`, `world.State`, `world.Event`
   - *Produce:* `session.WorldRows` (filas planas, sin tipos de `world`) · `session.SaveWorld(tx *sql.Tx, rows WorldRows) error` · `session.LoadWorld(tx *sql.Tx) (WorldRows, error)` · `session.AppendEvents(tx *sql.Tx, turnID string, events []EventRow) error` · `session.SaveTurn(tx *sql.Tx, t TurnRow) error` · `session.GetTurn(tx *sql.Tx, id string) (TurnRow, bool, error)` · `mind.SaveState(tx *sql.Tx, s world.State, events []world.Event, turnID string) error` · `mind.LoadState(tx *sql.Tx, def *world.Definition) (world.State, error)`
 - **Terminado cuando:**
-  - [ ] Ida y vuelta: `LoadState(SaveState(s)) == s` para el estado inicial del esqueleto y para uno con objetos, banderas, confianza, `knows` y bloques de plan.
-  - [ ] Estado y eventos de un turno se escriben en una sola transacción; si falla la escritura de eventos, el estado no cambia.
-  - [ ] `internal/archtest` falla si aparece SQL que escribe `character_state`, `item_state`, `flag`, `clock`, `edge` o `plan_block` fuera de `internal/session/worldstate.go`, o una llamada a `session.SaveWorld` fuera de `internal/mind/persist.go` (FF-9).
+  - [x] Ida y vuelta: `LoadState(SaveState(s)) == s` para el estado inicial del esqueleto y para uno con objetos, banderas, confianza, `knows` y bloques de plan.
+  - [x] Estado y eventos de un turno se escriben en una sola transacción; si falla la escritura de eventos, el estado no cambia.
+  - [x] `internal/archtest` falla si aparece SQL que escribe `character_state`, `item_state`, `flag`, `clock`, `edge` o `plan_block` fuera de `internal/session/worldstate.go`, o una llamada a `session.SaveWorld` fuera de `internal/mind/persist.go` (FF-9).
 - **Verify:** `go test ./internal/mind/... ./internal/archtest/... -count=1`
 - **Fuera de alcance:** memorias (T-023), diario (T-052)
 - **Riesgo → mitigación:** `world_event` debe ser de solo inserción → `archtest` prohíbe también `UPDATE` y `DELETE` sobre esa tabla.

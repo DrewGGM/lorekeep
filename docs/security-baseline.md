@@ -173,13 +173,13 @@ Solo los puntos que aplican a este sistema, con su estado. "Diseñado" significa
 | Control | Estado | Dónde |
 |---|---|---|
 | Consultas parametrizadas; nunca SQL concatenado | Diseñado | `session`, todos los módulos con tablas |
-| Validación en la frontera con esquema estricto: tipos, longitudes, enumerados; 400 con detalle | Diseñado | `api`, T-007 |
-| Comprobación de token en cada ruta de sesión; denegar por defecto | Diseñado | `api`, T-007 |
+| Validación en la frontera con esquema estricto: tipos, longitudes, enumerados; 400 con detalle | Hecho | `api`, T-007 |
+| Comprobación de token en cada ruta de sesión; denegar por defecto | Hecho | `api`, T-007 |
 | Identificadores aleatorios, no secuenciales | Diseñado | `session`, T-003 |
 | Secretos solo por variable de entorno; nunca en código, registros ni paquete del cliente | Diseñado | configuración, T-041 |
 | Cabeceras de seguridad y política de contenido; HSTS en la demo | Diseñado | `api`, T-071 |
-| CORS con lista explícita; el cliente se sirve desde el mismo origen | Diseñado | `api`, T-007 |
-| Errores sin detalles internos: código estable, sin trazas de pila ni rutas | Diseñado | `api`, T-007 |
+| CORS con lista explícita; el cliente se sirve desde el mismo origen | Hecho | `api`, T-007 |
+| Errores sin detalles internos: código estable, sin trazas de pila ni rutas | Hecho | `api`, T-007 |
 | Fallo cerrado: un error nunca amplía el acceso ni salta un límite | Diseñado | `api`, `session` |
 | Registro de eventos de seguridad: límites alcanzados, guardas disparadas, tokens inválidos | Diseñado | `trace`, T-070 |
 | Sin texto del jugador en registros en modo público | Diseñado | `trace`, T-070 |

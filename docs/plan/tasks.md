@@ -34,7 +34,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-004 Núcleo del motor de reglas
 - [x] T-005 Carga del mundo y datos mínimos
 - [x] T-006 Persistencia del estado del mundo y de los turnos
-- [ ] T-007 API de sesiones, estado y salud
+- [x] T-007 API de sesiones, estado y salud
 - [ ] T-008 Puerto de modelo, adaptador simulado y suite de contrato
 - [ ] T-009 Turno en dos fases con flujo SSE
 - [ ] T-010 Arnés de evaluación y suite de humo
@@ -167,10 +167,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `session.Store`, `mind.SaveState`, `mind.LoadState`, `world.NewState`, `world.Visible`
   - *Produce:* `api.Deps{Store *session.Store; World *world.Definition; Mode string}` · `api.New(d Deps) http.Handler` · `api.writeError(w http.ResponseWriter, status int, code, msg string, details map[string]any)`
 - **Terminado cuando:**
-  - [ ] `POST /v1/sessions`, `GET /v1/sessions/{id}/state`, `DELETE /v1/sessions/{id}` y `GET /v1/health` responden según `api/openapi.yaml`; las pruebas validan cada respuesta contra el contrato (biblioteca de validación OpenAPI anotada en el registro de dependencias).
-  - [ ] Toda ruta de sesión exige `Authorization: Bearer`; sin cabecera, 401 `UNAUTHORIZED`; token incorrecto, 404 `SESSION_NOT_FOUND` idéntico al de sesión inexistente (AB-5).
-  - [ ] Cuerpo con campo desconocido, tipo incorrecto o mayor de 8 KB: 400 `INVALID_REQUEST`; ningún error expone trazas de pila ni rutas.
-  - [ ] Sin cabecera CORS para orígenes distintos del propio.
+  - [x] `POST /v1/sessions`, `GET /v1/sessions/{id}/state`, `DELETE /v1/sessions/{id}` y `GET /v1/health` responden según `api/openapi.yaml`; las pruebas validan cada respuesta contra el contrato (biblioteca de validación OpenAPI anotada en el registro de dependencias).
+  - [x] Toda ruta de sesión exige `Authorization: Bearer`; sin cabecera, 401 `UNAUTHORIZED`; token incorrecto, 404 `SESSION_NOT_FOUND` idéntico al de sesión inexistente (AB-5).
+  - [x] Cuerpo con campo desconocido, tipo incorrecto o mayor de 8 KB: 400 `INVALID_REQUEST`; ningún error expone trazas de pila ni rutas.
+  - [x] Sin cabecera CORS para orígenes distintos del propio.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1`
 - **Fuera de alcance:** turnos (T-009), límites públicos (T-066), cabeceras de seguridad (T-071)
 - **Riesgo → mitigación:** respuestas que difieren por existencia de sesión → prueba que compara byte a byte los dos 404.

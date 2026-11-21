@@ -6,13 +6,16 @@ from typing import Any, ClassVar
 
 import pytest
 
-from lorekeep_eval.client import ApiError, Client
+from lorekeep_eval.client import ApiError, Client, Event, TurnTranscript
 
 SESSION = {"session_id": "s1", "token": "t1", "state": {}}
 STREAM = [
     (
         "decision",
-        {"applied": [{"type": "end_conversation"}], "rejected": [{"code": "UNKNOWN_ACTION"}]},
+        {
+            "applied": [{"type": "end_conversation"}],
+            "rejected": [{"action": {"type": "fly_to"}, "code": "UNKNOWN_ACTION"}],
+        },
     ),
     ("speech.delta", {"text": "The tide "}),
     ("speech.delta", {"text": "turns."}),
@@ -97,6 +100,15 @@ def test_transcript_counts_proposals_rejections_and_tokens(base_url: str) -> Non
 
     assert (transcript.proposals, transcript.rejections) == (2, 1)
     assert (transcript.prompt_tokens, transcript.completion_tokens) == (40, 5)
+
+
+def test_unreadable_decision_is_a_rejection_without_a_proposal() -> None:
+    decision = Event(
+        name="decision", data={"applied": [], "rejected": [{"code": "SCHEMA_INVALID"}]}
+    )
+    transcript = TurnTranscript(turn_id="x", events=[decision], ttft_ms=None, done_ms=None)
+
+    assert (transcript.proposals, transcript.rejections) == (0, 1)
 
 
 def test_turn_refused_before_the_stream_raises_its_error_code(base_url: str) -> None:

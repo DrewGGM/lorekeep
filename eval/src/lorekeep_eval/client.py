@@ -14,8 +14,8 @@ from typing import Any, Self
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-# The server cuts a turn at 12 s (architecture section 6); this only catches
-# a server that stopped answering.
+# The server will cut a turn at 12 s (architecture section 6, T-035); this
+# only catches a server that stopped answering.
 TIMEOUT_S = 30.0
 NS_PER_MS = 1_000_000
 
@@ -73,9 +73,11 @@ class TurnTranscript(BaseModel):
 
     @property
     def proposals(self) -> int:
-        """Actions the model proposed, applied or rejected."""
+        """Actions the model proposed, applied or rejected. A decision that
+        could not be read is a rejection without an action and proposed
+        nothing, as the trace counts it."""
         d = _Decision.model_validate(self._only("decision"))
-        return len(d.applied) + len(d.rejected)
+        return len(d.applied) + sum(1 for r in d.rejected if "action" in r)
 
     @property
     def rejections(self) -> int:

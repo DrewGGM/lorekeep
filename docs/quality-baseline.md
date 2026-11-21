@@ -110,7 +110,7 @@ Lo que ejecuta cada tarea. La tarea que crea un componente añade su línea (ind
 | `task lint:api` | Linter de OpenAPI (Redocly CLI, versión fijada) sobre `api/openapi.yaml` |
 | `task test` | `go test ./... -count=1` · `uv run --directory eval pytest -m "not integration"` (T-010) · `pnpm -C web test` (T-012) |
 | `task test:race` | `go test -race ./... -count=1` (solo Linux en CI: el detector de carreras necesita cgo) |
-| `task itest` | `go test -tags=integration ./... -count=1` · `uv run --directory eval pytest -m integration` (T-010) |
+| `task itest` | `go test -tags=integration ./... -count=1` · `uv run --directory eval pytest -m integration` (con la primera prueba de integración del arnés: sin ninguna, pytest sale con 5) |
 | `task cover` | `go test -tags=integration ./... -coverprofile=coverage.out -covermode=atomic` y comprobación de umbrales por paquete ([testing-strategy.md](testing-strategy.md#3-cobertura-por-criticidad)) |
 | `task e2e` | `pnpm -C web build` · `pnpm -C web exec playwright test` (T-013) |
 | `task eval:smoke` | `uv run --directory eval lorekeep-eval smoke --twice` (T-010) |

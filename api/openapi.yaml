@@ -6,7 +6,10 @@ info:
     Authoritative game server for lorekeep. Every session route requires the
     bearer token returned once by `POST /v1/sessions`. A wrong token and a
     missing session produce the same 404 so that session identifiers cannot be
-    probed. Errors always use `ErrorEnvelope`; a 200 never carries an error.
+    probed. Errors always use `ErrorEnvelope`, also for a path or method the
+    API does not have (404 `ROUTE_NOT_FOUND`); a 200 never carries an error.
+    A request that changes something and comes from another site's page is
+    refused with 403 `CROSS_ORIGIN_REQUEST`.
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -57,6 +60,8 @@ paths:
                   visible_items: []
         '400':
           $ref: '#/components/responses/InvalidRequest'
+        '403':
+          $ref: '#/components/responses/CrossOrigin'
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -75,6 +80,8 @@ paths:
           description: Session deleted.
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CrossOrigin'
         '404':
           $ref: '#/components/responses/SessionNotFound'
         '500':
@@ -201,6 +208,8 @@ paths:
                       details: {field: turn_id}
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CrossOrigin'
         '404':
           $ref: '#/components/responses/SessionNotFound'
         '409':
@@ -381,6 +390,16 @@ components:
             error:
               code: UNAUTHORIZED
               message: A bearer token is required.
+    CrossOrigin:
+      description: Sent by a page of another site (`Sec-Fetch-Site` or `Origin` say so).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: CROSS_ORIGIN_REQUEST
+              message: Cross-site requests are not allowed.
     SessionNotFound:
       description: No such session for this token. A wrong token gives this same response.
       content:
@@ -441,7 +460,8 @@ components:
       type: string
       description: |
         HTTP status per code: INPUT_TOO_LONG 400, INVALID_REQUEST 400,
-        UNAUTHORIZED 401, SESSION_NOT_FOUND 404, TURN_NOT_FOUND 404,
+        UNAUTHORIZED 401, CROSS_ORIGIN_REQUEST 403, SESSION_NOT_FOUND 404,
+        TURN_NOT_FOUND 404, ROUTE_NOT_FOUND 404,
         CHARACTER_NOT_PRESENT 409, TURN_IN_PROGRESS 409, ACTION_REJECTED 409,
         TURN_ID_CONFLICT 409, SESSION_TURN_LIMIT 429, RATE_LIMITED 429,
         BUDGET_EXHAUSTED 429, INTERNAL_ERROR 500, MODEL_UNAVAILABLE 503.
@@ -449,8 +469,10 @@ components:
         - INPUT_TOO_LONG
         - INVALID_REQUEST
         - UNAUTHORIZED
+        - CROSS_ORIGIN_REQUEST
         - SESSION_NOT_FOUND
         - TURN_NOT_FOUND
+        - ROUTE_NOT_FOUND
         - CHARACTER_NOT_PRESENT
         - TURN_IN_PROGRESS
         - ACTION_REJECTED

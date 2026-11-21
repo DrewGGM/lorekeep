@@ -5,8 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"strconv"
-	"strings"
 )
 
 // Error codes of api/openapi.yaml used so far.
@@ -14,6 +12,8 @@ const (
 	codeInvalidRequest  = "INVALID_REQUEST"
 	codeUnauthorized    = "UNAUTHORIZED"
 	codeSessionNotFound = "SESSION_NOT_FOUND"
+	codeRouteNotFound   = "ROUTE_NOT_FOUND"
+	codeCrossOrigin     = "CROSS_ORIGIN_REQUEST"
 	codeInternal        = "INTERNAL_ERROR"
 )
 
@@ -49,22 +49,19 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// bodyErrorDetails names the offending field or limit when the decoder says
-// which; other syntax errors carry no details.
+// bodyErrorDetails names the offending field or limit when the error says
+// which; syntax errors carry no details.
 func bodyErrorDetails(err error) map[string]any {
 	var typeErr *json.UnmarshalTypeError
 	var sizeErr *http.MaxBytesError
+	var keyErr fieldError
 	switch {
 	case errors.As(err, &sizeErr):
 		return map[string]any{"max_bytes": sizeErr.Limit}
+	case errors.As(err, &keyErr):
+		return map[string]any{"field": keyErr.field}
 	case errors.As(err, &typeErr) && typeErr.Field != "":
 		return map[string]any{"field": typeErr.Field}
-	}
-	// encoding/json reports an unknown field only in the message.
-	if quoted, ok := strings.CutPrefix(err.Error(), `json: unknown field `); ok {
-		if field, err := strconv.Unquote(quoted); err == nil {
-			return map[string]any{"field": field}
-		}
 	}
 	return nil
 }

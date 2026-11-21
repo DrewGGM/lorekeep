@@ -179,6 +179,7 @@ Solo los puntos que aplican a este sistema, con su estado. "Diseñado" significa
 | Secretos solo por variable de entorno; nunca en código, registros ni paquete del cliente | Diseñado | configuración, T-041 |
 | Cabeceras de seguridad y política de contenido; HSTS en la demo | Diseñado | `api`, T-071 |
 | CORS con lista explícita; el cliente se sirve desde el mismo origen | Hecho | `api`, T-007 |
+| Peticiones que cambian algo enviadas desde otro sitio, rechazadas con 403 (`Sec-Fetch-Site`, `Origin`) | Hecho | `api`, T-007 |
 | Errores sin detalles internos: código estable, sin trazas de pila ni rutas | Hecho | `api`, T-007 |
 | Fallo cerrado: un error nunca amplía el acceso ni salta un límite | Diseñado | `api`, `session` |
 | Registro de eventos de seguridad: límites alcanzados, guardas disparadas, tokens inválidos | Diseñado | `trace`, T-070 |

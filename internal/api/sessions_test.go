@@ -354,3 +354,77 @@ func TestNoCORSHeadersForForeignOrigin(t *testing.T) {
 		})
 	}
 }
+
+// encoding/json matches keys regardless of case; the contract allows only
+// the exact names, so the server must refuse the rest.
+func TestBodyKeysMustMatchExactly(t *testing.T) {
+	h := newHarness(t)
+	c := h.create()
+	ids := `"turn_id":"7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d","character_id":"maren"`
+	tests := []struct{ name, body, field string }{
+		{name: "key in capitals", body: `{"TURN_ID":"7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d","character_id":"maren","text":"hi"}`, field: "TURN_ID"},
+		{name: "second key differing in case", body: `{` + ids + `,"text":"hi","Text":"dup"}`, field: "Text"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rep := h.on(t).do(http.MethodPost, "/v1/sessions/"+c.SessionID+"/turns", c.Token, tc.body)
+			want := `{"error":{"code":"INVALID_REQUEST","message":"The request body is not valid.","details":{"field":"` + tc.field + `"}}}` + "\n"
+			if rep.status != http.StatusBadRequest || string(rep.body) != want {
+				t.Errorf("got %d %s, want 400 %s", rep.status, rep.body, want)
+			}
+		})
+	}
+}
+
+func TestUnknownRouteGetsErrorEnvelope(t *testing.T) {
+	h := newHarness(t)
+	want := `{"error":{"code":"ROUTE_NOT_FOUND","message":"No such route."}}` + "\n"
+	tests := []struct{ name, method, path string }{
+		{name: "unknown path", method: http.MethodGet, path: "/v1/nope"},
+		{name: "method the route lacks", method: http.MethodPut, path: "/v1/sessions/abc/state"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rep := h.on(t).send(tc.method, tc.path, "", "", nil)
+			if rep.status != http.StatusNotFound || rep.header.Get("Content-Type") != "application/json" || string(rep.body) != want {
+				t.Errorf("got %d %s %s, want 404 application/json %s", rep.status, rep.header.Get("Content-Type"), rep.body, want)
+			}
+		})
+	}
+}
+
+// A page of another site may send a form-like POST without a preflight;
+// the server refuses it before creating anything.
+func TestCrossSiteRequestThatChangesStateIsRefused(t *testing.T) {
+	h := newHarness(t)
+	tests := []struct {
+		name, method, path string
+		header             http.Header
+		status             int
+	}{
+		{name: "create from another site", method: http.MethodPost, path: "/v1/sessions",
+			header: http.Header{"Sec-Fetch-Site": {"cross-site"}}, status: http.StatusForbidden},
+		{name: "create with a foreign Origin only", method: http.MethodPost, path: "/v1/sessions",
+			header: http.Header{"Origin": {"https://elsewhere.example"}}, status: http.StatusForbidden},
+		{name: "create from the served client", method: http.MethodPost, path: "/v1/sessions",
+			header: http.Header{"Sec-Fetch-Site": {"same-origin"}}, status: http.StatusCreated},
+		{name: "health read from another site", method: http.MethodGet, path: "/v1/health",
+			header: http.Header{"Sec-Fetch-Site": {"cross-site"}}, status: http.StatusOK},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rep := h.on(t).send(tc.method, tc.path, "", "", tc.header)
+			h.on(t).check(tc.method, tc.path, rep)
+			if rep.status != tc.status {
+				t.Fatalf("got %d %s, want %d", rep.status, rep.body, tc.status)
+			}
+			if tc.status == http.StatusForbidden && errorCode(t, rep) != "CROSS_ORIGIN_REQUEST" {
+				t.Errorf("code = %s, want CROSS_ORIGIN_REQUEST", errorCode(t, rep))
+			}
+		})
+	}
+	var n int
+	if err := h.store.AppDB().QueryRow(`SELECT count(*) FROM session`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("sessions = %d (%v), want only the one the served client created", n, err)
+	}
+}

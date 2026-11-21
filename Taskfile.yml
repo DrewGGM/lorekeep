@@ -51,9 +51,11 @@ tasks:
       - go test -tags=integration ./... -coverprofile=coverage.out -covermode=atomic
 
   e2e:
-    desc: Browser smoke test
+    desc: Browser smoke test against the fake model
     cmds:
-      - echo "not available until T-013" && exit 1
+      # playwright.config.ts starts the server, which serves web/dist.
+      - pnpm -C web build
+      - pnpm -C web exec playwright test
 
   eval:smoke:
     desc: Deterministic smoke evaluation with the fake model
@@ -76,9 +78,14 @@ tasks:
     desc: Vulnerability scan
     cmds:
       - go tool govulncheck ./...
+      - pnpm -C web audit --audit-level=high
       - uv run --frozen --directory eval pip-audit
 
   up:
-    desc: Run server and client locally
+    desc: Run server and client locally (task up -- --provider fake)
     cmds:
-      - echo "not available until T-013" && exit 1
+      # The install makes one command enough from a clean clone (FF-14); it
+      # is a no-op once node_modules matches the lockfile.
+      - pnpm -C web install --frozen-lockfile
+      - pnpm -C web build
+      - go run ./cmd/lorekeep serve {{.CLI_ARGS}}

@@ -2,7 +2,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -22,12 +25,17 @@ import (
 )
 
 const (
-	usage             = "usage: lorekeep version | serve --provider fake | trace stats [--since <duration>]"
-	providerFake      = "fake"
+	usage        = "usage: lorekeep version | serve [--provider fake|ollama|openaicompat] [--smoke] | trace stats [--since <duration>]"
+	providerFake = "fake"
+	// webDist is where `pnpm -C web build` leaves the client.
+	webDist           = "web/dist"
 	modeEval          = "eval"
 	modePublic        = "public"
 	readHeaderTimeout = 5 * time.Second
 	shutdownTimeout   = 10 * time.Second
+	// smokeTimeout bounds the whole smoke turn, well inside the 120 s the
+	// install job allows.
+	smokeTimeout = 60 * time.Second
 )
 
 func main() {
@@ -60,11 +68,14 @@ type config struct {
 	mode, addr, dataDir, provider string
 }
 
-// serve runs the API until SIGINT or SIGTERM, reading the world from
-// ./worlddata. Only the fake provider exists so far; Ollama arrives with T-014.
+// serve runs the API and the web client until SIGINT or SIGTERM, reading
+// the world from ./worlddata; with --smoke it plays one turn against itself
+// and exits instead. Only the fake provider exists so far; Ollama arrives
+// with T-014.
 func serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
-	provider := flags.String("provider", "ollama", "model provider (only fake so far)")
+	provider := flags.String("provider", "ollama", "model provider: fake, ollama or openaicompat (only fake so far)")
+	smoke := flags.Bool("smoke", false, "play one turn against the started server, then exit")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -85,11 +96,15 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	handler := api.New(api.Deps{
+	handler := api.WithClient(api.New(api.Deps{
 		Store: store, World: def, Mode: cfg.mode, Provider: cfg.provider,
 		Mind: mind.New(mind.Deps{World: def, LLM: llm.NewFake(llm.DefaultFakeScript()), TraceDB: store.AppDB()}),
-	})
-	return errors.Join(listen(cfg.addr, handler), store.Close())
+	}), os.DirFS(webDist))
+	run := listen
+	if *smoke {
+		run = smokeServe
+	}
+	return errors.Join(run(cfg.addr, handler), store.Close())
 }
 
 // check enforces the startup rules of architecture section 14: eval mode
@@ -123,6 +138,7 @@ func listen(addr string, h http.Handler) error {
 	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: readHeaderTimeout}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
+	fmt.Println("lorekeep: serving http://" + addr)
 	select {
 	case err := <-errc:
 		return err
@@ -138,4 +154,97 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// smokeServe starts h on addr, plays one turn with the first character in
+// sight, deletes the session again and stops: the installability check of
+// architecture section 2 (FF-14). It fails unless the stream reaches done.
+func smokeServe(addr string, h http.Handler) error {
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: readHeaderTimeout}
+	go func() { _ = srv.Serve(ln) }()
+	ctx, cancel := context.WithTimeout(context.Background(), smokeTimeout)
+	defer cancel()
+	err = playOneTurn(ctx, "http://"+ln.Addr().String())
+	if err == nil {
+		fmt.Println("lorekeep: smoke turn done")
+	}
+	return errors.Join(err, srv.Shutdown(ctx))
+}
+
+type smokeSession struct {
+	SessionID string `json:"session_id"`
+	Token     string `json:"token"`
+	State     struct {
+		Characters []struct {
+			ID string `json:"id"`
+		} `json:"characters"`
+	} `json:"state"`
+}
+
+func playOneTurn(ctx context.Context, base string) error {
+	var sess smokeSession
+	if err := smokeCall(ctx, http.MethodPost, base+"/v1/sessions", "", nil, &sess); err != nil {
+		return err
+	}
+	if len(sess.State.Characters) == 0 {
+		return errors.New("smoke: no character in the starting place")
+	}
+	body, err := json.Marshal(map[string]string{
+		"turn_id": newUUID(), "character_id": sess.State.Characters[0].ID, "text": "Good evening.",
+	})
+	if err != nil {
+		return err
+	}
+	sessURL := base + "/v1/sessions/" + sess.SessionID
+	var stream bytes.Buffer
+	if err := smokeCall(ctx, http.MethodPost, sessURL+"/turns", sess.Token, body, &stream); err != nil {
+		return err
+	}
+	if !bytes.Contains(stream.Bytes(), []byte("\nevent: done\n")) {
+		return fmt.Errorf("smoke: turn stream ended without done: %q", stream.String())
+	}
+	return smokeCall(ctx, http.MethodDelete, sessURL, sess.Token, nil, nil)
+}
+
+// smokeCall sends one request and fails on any status but 2xx. A *bytes.Buffer
+// out receives the raw body; any other non-nil out is decoded from JSON.
+func smokeCall(ctx context.Context, method, url, token string, body []byte, out any) error {
+	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode/100 != 2 {
+		return fmt.Errorf("smoke: %s %s: HTTP %d", method, url, res.StatusCode)
+	}
+	switch out := out.(type) {
+	case nil:
+		return nil
+	case *bytes.Buffer:
+		_, err = out.ReadFrom(res.Body)
+	default:
+		err = json.NewDecoder(res.Body).Decode(out)
+	}
+	return err
+}
+
+// newUUID returns a random version 4 UUID, the turn_id format.
+func newUUID() string {
+	var b [16]byte
+	// Since Go 1.24 Read never returns an error: it crashes the program.
+	_, _ = rand.Read(b[:])
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }

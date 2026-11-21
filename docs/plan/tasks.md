@@ -40,7 +40,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-010 Arnés de evaluación y suite de humo
 - [x] T-011 Traza por turno
 - [x] T-012 Cliente web de una pantalla
-- [ ] T-013 Arranque con un comando, prueba de navegador y CI completa
+- [x] T-013 Arranque con un comando, prueba de navegador y CI completa
 
 ---
 ### T-001 · Andamiaje del repositorio, Task, linters y CI   size:M  risk:MED
@@ -279,10 +279,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* subcomando `lorekeep serve [--provider fake|ollama|openaicompat] [--smoke]`; `--smoke` arranca, crea una sesión, juega un turno con el simulado, comprueba `done` y sale con 0
 - **Terminado cuando:**
-  - [ ] El servidor sirve `web/dist` en `/` desde el mismo origen que la API.
-  - [ ] `task up -- --provider fake` abre la pantalla jugable en `127.0.0.1:8787`.
-  - [ ] `web/e2e/turn.spec.ts`: crear sesión, hablar con Maren con `[[propose:end_conversation]]`, ver la línea de sistema y después el habla. `task e2e` la corre con el servidor en modo simulado.
-  - [ ] CI añade los trabajos `itest`, `smoke`, `install` (clon limpio y `task up -- --provider fake --smoke` con límite de 120 s en el paso), `e2e`, `audit` y `cover` (sin umbrales hasta M2), todos requeridos en `main`.
+  - [x] El servidor sirve `web/dist` en `/` desde el mismo origen que la API.
+  - [x] `task up -- --provider fake` abre la pantalla jugable en `127.0.0.1:8787`.
+  - [x] `web/e2e/turn.spec.ts`: crear sesión, hablar con Maren con `[[propose:end_conversation]]`, ver la línea de sistema y después el habla. `task e2e` la corre con el servidor en modo simulado.
+  - [x] CI añade los trabajos `itest`, `smoke`, `install` (clon limpio y `task up -- --provider fake --smoke` con límite de 120 s en el paso), `e2e`, `audit` y `cover` (sin umbrales hasta M2), todos requeridos en `main`.
 - **Verify:** `task up -- --provider fake --smoke && task e2e`
 - **Fuera de alcance:** imagen de contenedor (T-071)
 - **Riesgo → mitigación:** el trabajo `install` mide también la instalación de herramientas → el límite de 120 s se aplica solo al paso de arranque.

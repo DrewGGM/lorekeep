@@ -118,7 +118,7 @@ Lo que ejecuta cada tarea. La tarea que crea un componente añade su línea (ind
 | `task eval:report` | `uv run --directory eval lorekeep-eval report {{.CLI_ARGS}}` (T-063) |
 | `task bench` | `go run ./cmd/lorekeep bench {{.CLI_ARGS}}` (T-015) |
 | `task audit` | `go tool govulncheck ./...` · `pnpm -C web audit --audit-level=high` · `uv run --directory eval pip-audit` |
-| `task up` | `pnpm -C web build` · `go run ./cmd/lorekeep serve {{.CLI_ARGS}}` |
+| `task up` | `pnpm -C web install --frozen-lockfile` · `pnpm -C web build` · `go run ./cmd/lorekeep serve {{.CLI_ARGS}}` |
 
 `govulncheck` se fija como herramienta en `go.mod` (directiva `tool`); `golangci-lint` y el linter de OpenAPI se fijan por versión en `Taskfile.yml`.
 

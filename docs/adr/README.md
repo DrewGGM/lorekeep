@@ -38,6 +38,7 @@ Cada dependencia nueva añade una línea aquí en el mismo commit que la introdu
 | `vitest` y `jsdom` (pruebas del reductor y de componentes, sin biblioteca de pruebas aparte) | 5.1.1 y 31.0.1 | MIT | Equipo de Vitest y jsdom, activos; publicadas 2026-11-18 y 2026-11-13 | Bajo: `describe`/`it`/`expect` estándar; Jest los ejecuta con cambios mecánicos | T-012 |
 | `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@vitest/eslint-plugin`, `globals` (lint de `web/`) | 10.15.0, 10.0.1, 8.73.0, 7.1.1, 1.6.28, 17.14.0 | MIT | ESLint, typescript-eslint, Meta y Vitest, activos; publicadas entre 2026-02 y 2026-11 | Bajo: `web/eslint.config.js` es la única configuración; otro linter de TypeScript la sustituye | T-012 |
 | `@types/react`, `@types/react-dom`, `@types/node` (tipos de DefinitelyTyped) | 19.3.0, 19.3.0, 24.19.2 | MIT | DefinitelyTyped, activo; publicadas 2026-09 y 2026-10 | Bajo: solo tipos; desaparecen con sus paquetes | T-012 |
+| `@playwright/test` (la prueba de navegador de `task e2e`, con Chromium instalado aparte por `playwright install`) | 1.65.1 | Apache-2.0 | Microsoft, activo; 1.65.1 publicada 2026-11-13 | Bajo: una sola prueba en `web/e2e/`; otro corredor de navegador la reescribe en una hora | T-013 |
 
 ## Cómo se añade un registro
 

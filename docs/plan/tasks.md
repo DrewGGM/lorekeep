@@ -38,7 +38,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-008 Puerto de modelo, adaptador simulado y suite de contrato
 - [x] T-009 Turno en dos fases con flujo SSE
 - [x] T-010 Arnés de evaluación y suite de humo
-- [ ] T-011 Traza por turno
+- [x] T-011 Traza por turno
 - [ ] T-012 Cliente web de una pantalla
 - [ ] T-013 Arranque con un comando, prueba de navegador y CI completa
 
@@ -243,9 +243,9 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `trace.Start(turnID string) *Span` · `(*Span) Mark(stage Stage)` · `(*Span) Finish(t TurnTrace) TurnTrace` · `trace.Record(ctx context.Context, db *sql.DB, t TurnTrace) error` · subcomando `lorekeep trace stats --since <duración>`
 - **Terminado cuando:**
-  - [ ] Cada turno escribe una fila con todas las columnas de `trace` de architecture §7; en modo `public` no se guarda texto.
-  - [ ] `TestTraceComplete`: tras tres turnos con el simulado, tres filas sin columnas nulas, con `prompt_version` y `arm` (FF-3).
-  - [ ] `trace stats` imprime p50 y p95 por etapa calculados sobre las muestras, conteo por estado y tokens por turno.
+  - [x] Cada turno escribe una fila con todas las columnas de `trace` de architecture §7; en modo `public` no se guarda texto.
+  - [x] `TestTraceComplete`: tras tres turnos con el simulado, tres filas sin columnas nulas, con `prompt_version` y `arm` (FF-3).
+  - [x] `trace stats` imprime p50 y p95 por etapa calculados sobre las muestras, conteo por estado y tokens por turno.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run TestTraceComplete`
 - **Fuera de alcance:** registro estructurado y redacción por modo (T-070)
 - **Riesgo → mitigación:** tiempos tomados en sitios distintos para cada etapa → un solo `Span` creado al entrar en `Turn` y marcado en cada etapa.

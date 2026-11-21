@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	usage             = "usage: lorekeep version | serve --provider fake"
+	usage             = "usage: lorekeep version | serve --provider fake | trace stats [--since <duration>]"
 	providerFake      = "fake"
 	modeEval          = "eval"
 	modePublic        = "public"
@@ -43,6 +43,8 @@ func main() {
 		fmt.Println("lorekeep", info.Main.Version, info.GoVersion)
 	case "serve":
 		err = serve(os.Args[2:])
+	case "trace":
+		err = traceCmd(os.Args[2:])
 	default:
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
@@ -85,7 +87,7 @@ func serve(args []string) error {
 	}
 	handler := api.New(api.Deps{
 		Store: store, World: def, Mode: cfg.mode, Provider: cfg.provider,
-		Mind: mind.New(mind.Deps{World: def, LLM: llm.NewFake(llm.DefaultFakeScript())}),
+		Mind: mind.New(mind.Deps{World: def, LLM: llm.NewFake(llm.DefaultFakeScript()), TraceDB: store.AppDB()}),
 	})
 	return errors.Join(listen(cfg.addr, handler), store.Close())
 }

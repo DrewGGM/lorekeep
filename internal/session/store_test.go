@@ -73,10 +73,10 @@ func TestSessionMigrationCreatesWorldTables(t *testing.T) {
 	}
 }
 
-func TestAppMigrationCreatesRegistryTables(t *testing.T) {
+func TestAppMigrationsCreateGlobalTables(t *testing.T) {
 	st := openStore(t, t.TempDir())
 	got := tableNames(t, st.AppDB())
-	want := []string{"incident", "session"}
+	want := []string{"incident", "session", "trace"}
 	if !slices.Equal(got, want) {
 		t.Errorf("tables = %v, want %v", got, want)
 	}

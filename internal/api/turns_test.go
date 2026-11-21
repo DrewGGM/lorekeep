@@ -100,7 +100,7 @@ func newTurnHarness(t *testing.T, client llm.Client) (*harness, *recorder, *worl
 	rec := &recorder{Client: client}
 	srv := httptest.NewServer(api.New(api.Deps{
 		Store: store, World: def, Mode: "local", Provider: "fake",
-		Mind: mind.New(mind.Deps{World: def, LLM: rec}),
+		Mind: mind.New(mind.Deps{World: def, LLM: rec, TraceDB: store.AppDB()}),
 	}))
 	t.Cleanup(func() {
 		srv.Close()

@@ -11,6 +11,7 @@ import (
 
 	"lorekeep/internal/llm"
 	"lorekeep/internal/session"
+	"lorekeep/internal/trace"
 	"lorekeep/internal/world"
 )
 
@@ -36,24 +37,31 @@ const (
 	statusFailed  = "failed"
 
 	rejSchemaInvalid = "SCHEMA_INVALID"
+
+	// defaultArm is the predetermined arm of architecture sections 8, 9 and
+	// 11, recorded in every trace; T-042 lets eval sessions choose another.
+	defaultArm = `{"memory":"B4","boundary":"K2","action_format":"F1"}`
 )
 
-// Deps is what a Mind needs: the loaded world and the chat model.
+// Deps is what a Mind needs: the loaded world, the chat model and the
+// database that receives one trace row per turn (app.db).
 type Deps struct {
-	World *world.Definition
-	LLM   llm.Client
+	World   *world.Definition
+	LLM     llm.Client
+	TraceDB *sql.DB
 }
 
 // Mind runs turns. It is safe for concurrent use by turns of different
 // sessions.
 type Mind struct {
-	world *world.Definition
-	llm   llm.Client
+	world   *world.Definition
+	llm     llm.Client
+	traceDB *sql.DB
 }
 
 // New returns a Mind over d.
 func New(d Deps) *Mind {
-	return &Mind{world: d.World, llm: d.LLM}
+	return &Mind{world: d.World, llm: d.LLM, traceDB: d.TraceDB}
 }
 
 // TurnInput is the player speaking Text to CharacterID; TurnID is the
@@ -115,43 +123,67 @@ type turnDone struct {
 	TotalMs          int64  `json:"total_ms"`
 }
 
-// turn is the work of one Turn call.
+// turn is the work of one Turn call. One span times every stage, so all
+// durations come from the same clock readings.
 type turn struct {
 	*Mind
 	sess  *session.Session
 	in    TurnInput
 	emit  func(StreamEvent)
-	start time.Time
+	span  *trace.Span
+	trace trace.TurnTrace
 	state world.State
 	row   session.TurnRow
-	done  turnDone
 }
 
 // Turn runs the two-phase turn of ADR-0002: a schema-constrained decision,
 // each proposal through world.Apply, state and events persisted in one
 // transaction, then streamed speech that knows the outcome. It emits
-// decision, speech.delta fragments, state and done, in that order.
+// decision, speech.delta fragments, state and done, in that order. Every
+// turn that gets past the presence check leaves a trace row, failed or not.
 func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, emit func(StreamEvent)) (TurnResult, error) {
-	t := &turn{Mind: m, sess: sess, in: in, emit: emit, start: time.Now()}
-	t.done.TurnID = in.TurnID
+	t := &turn{Mind: m, sess: sess, in: in, emit: emit, span: trace.Start(in.TurnID)}
 	if err := t.begin(ctx); err != nil {
 		return TurnResult{}, err
 	}
-	shared := prefix(t.state, m.world.Characters[world.EntityID(in.CharacterID)])
+	t.span.Mark(trace.Guard)
+	res, err := t.run(ctx)
+	t.trace.Status = statusDone
+	if err != nil {
+		t.trace.Status = statusFailed
+	}
+	tr := t.span.Finish(t.trace)
+	// Recorded before done, so a turn whose trace is lost ends in an error
+	// event rather than in a done that the figures never count.
+	if recErr := trace.Record(context.WithoutCancel(ctx), m.traceDB, tr); recErr != nil || err != nil {
+		return TurnResult{}, errors.Join(err, recErr)
+	}
+	emit(StreamEvent{Type: eventDone, Data: turnDone{
+		TurnID:           in.TurnID,
+		PromptTokens:     tr.PromptTokensDecide + tr.PromptTokensSpeak,
+		CompletionTokens: tr.CompletionTokensDecide + tr.CompletionTokensSpeak,
+		TTFTMs:           tr.Ms[trace.TTFT],
+		TotalMs:          tr.Ms[trace.Total],
+	}})
+	return res, nil
+}
+
+// run is the turn after the presence check, up to the state event.
+func (t *turn) run(ctx context.Context) (TurnResult, error) {
+	shared := prefix(t.state, t.world.Characters[world.EntityID(t.in.CharacterID)])
+	t.span.Mark(trace.Retrieve)
 	d, mood, err := t.decide(ctx, shared)
 	if err != nil {
 		return TurnResult{}, err
 	}
-	speech, err := t.speak(ctx, speechMessages(shared, d, mood, in.Text))
+	speech, err := t.speak(ctx, speechMessages(shared, d, mood, t.in.Text))
 	if err != nil {
 		return TurnResult{}, errors.Join(err, t.finish(context.WithoutCancel(ctx), statusFailed, ""))
 	}
 	if err := t.finish(ctx, statusDone, speech); err != nil {
 		return TurnResult{}, err
 	}
-	emit(StreamEvent{Type: eventState, Data: world.Visible(t.state, world.Player)})
-	t.done.TotalMs = time.Since(t.start).Milliseconds()
-	emit(StreamEvent{Type: eventDone, Data: t.done})
+	t.emit(StreamEvent{Type: eventState, Data: world.Visible(t.state, world.Player)})
 	return TurnResult{Seq: t.row.Seq, Decision: d, Speech: speech}, nil
 }
 
@@ -181,8 +213,9 @@ func (t *turn) begin(ctx context.Context) error {
 	}
 	t.row = session.TurnRow{
 		ID: t.in.TurnID, Seq: seq, CharacterID: t.in.CharacterID, PlayerText: t.in.Text,
-		Status: statusRunning, CreatedAt: t.start.Unix(),
+		Status: statusRunning, CreatedAt: time.Now().Unix(),
 	}
+	t.trace = trace.TurnTrace{SessionID: t.sess.ID(), Seq: seq, Arm: defaultArm, PromptVersion: PromptVersion}
 	return nil
 }
 
@@ -200,8 +233,11 @@ func (t *turn) decide(ctx context.Context, shared llm.Message) (Decision, string
 	if err != nil {
 		return Decision{}, "", fmt.Errorf("turn %s: decision: %w", t.in.TurnID, err)
 	}
-	t.count(res)
+	t.span.Mark(trace.Decide)
+	t.trace.Model = res.Model
+	t.trace.PromptTokensDecide, t.trace.CompletionTokensDecide = res.PromptTokens, res.CompletionTokens
 	proposals, mood, ok := parseDecision(res.Text)
+	t.trace.Proposals = len(proposals)
 	d := Decision{Applied: []Proposal{}, Rejected: []RejectedProposal{}}
 	if !ok {
 		d.Rejected = append(d.Rejected, RejectedProposal{Code: rejSchemaInvalid})
@@ -225,6 +261,10 @@ func (t *turn) decide(ctx context.Context, shared llm.Message) (Decision, string
 	if err != nil {
 		return Decision{}, "", fmt.Errorf("turn %s: persist decision: %w", t.in.TurnID, err)
 	}
+	t.span.Mark(trace.Engine)
+	for _, r := range d.Rejected {
+		t.trace.Rejections = append(t.trace.Rejections, r.Code)
+	}
 	t.emit(StreamEvent{Type: eventDecision, Data: d})
 	return d, mood, nil
 }
@@ -234,7 +274,7 @@ func (t *turn) speak(ctx context.Context, msgs []llm.Message) (string, error) {
 	res, err := t.llm.Chat(ctx, llm.ChatRequest{Messages: msgs, MaxTokens: speechMaxTokens, Priority: llm.Interactive},
 		func(frag string) {
 			if sb.Len() == 0 {
-				t.done.TTFTMs = time.Since(t.start).Milliseconds()
+				t.span.Mark(trace.TTFT)
 			}
 			sb.WriteString(frag)
 			t.emit(StreamEvent{Type: eventSpeechDelta, Data: speechText{Text: frag}})
@@ -242,7 +282,8 @@ func (t *turn) speak(ctx context.Context, msgs []llm.Message) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("turn %s: speech: %w", t.in.TurnID, err)
 	}
-	t.count(res)
+	t.span.Mark(trace.Speak)
+	t.trace.PromptTokensSpeak, t.trace.CompletionTokensSpeak = res.PromptTokens, res.CompletionTokens
 	return res.Text, nil
 }
 
@@ -255,11 +296,6 @@ func (t *turn) finish(ctx context.Context, status, speech string) error {
 		return fmt.Errorf("turn %s: finish: %w", t.in.TurnID, err)
 	}
 	return nil
-}
-
-func (t *turn) count(res llm.ChatResult) {
-	t.done.PromptTokens += res.PromptTokens
-	t.done.CompletionTokens += res.CompletionTokens
 }
 
 // parseDecision reads the model's decision. Anything the schema would not

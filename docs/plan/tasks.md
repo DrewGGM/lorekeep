@@ -28,7 +28,7 @@ Ningún comando de Verify habla con un modelo real salvo los que llevan `-tags=l
 
 Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la sesión; deja traza; CI y la suite de humo en verde. El modelo local real entra en M1 (T-014).
 
-- [ ] T-001 Andamiaje del repositorio, Task, linters y CI
+- [x] T-001 Andamiaje del repositorio, Task, linters y CI
 - [ ] T-002 Contrato OpenAPI del esqueleto
 - [ ] T-003 Almacén de sesiones en SQLite
 - [ ] T-004 Núcleo del motor de reglas
@@ -52,11 +52,11 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* binario `lorekeep` con subcomando `version`; tareas de Task `lint`, `test`, `test:race`, `itest`, `cover`, `e2e`, `eval:smoke`, `eval`, `bench`, `audit`, `up` (las que dependen de componentes futuros imprimen `not available until T-0NN` y salen con 1)
 - **Terminado cuando:**
-  - [ ] `go.mod` declara `module lorekeep`, la versión estable vigente de Go y `govulncheck` como herramienta (`tool golang.org/x/vuln/cmd/govulncheck`).
-  - [ ] `.golangci.yml` activa los linters de quality-baseline §1.2; `depguard` codifica las cuatro reglas de frontera de architecture §5 para todos los paquetes de `internal/` aunque aún no existan; `forbidigo` prohíbe `time.Now`, `time.Since`, `math/rand`, `crypto/rand` en `internal/{world,memory,lore,graph}` y `fmt.Print*` en `internal/`.
-  - [ ] Dado un archivo temporal en `internal/world/` que importa `net/http`, cuando corre `task lint`, entonces falla (se comprueba en local y el archivo no se sube).
-  - [ ] `ci.yml` tiene los trabajos `lint`, `test` (ubuntu y windows) y `race`; acciones fijadas por resumen de commit; `permissions: contents: read`; `go mod verify` antes de compilar.
-  - [ ] `go run ./cmd/lorekeep version` imprime la versión y sale con 0.
+  - [x] `go.mod` declara `module lorekeep`, la versión estable vigente de Go y `govulncheck` como herramienta (`tool golang.org/x/vuln/cmd/govulncheck`).
+  - [x] `.golangci.yml` activa los linters de quality-baseline §1.2; `depguard` codifica las cuatro reglas de frontera de architecture §5 para todos los paquetes de `internal/` aunque aún no existan; `forbidigo` prohíbe `time.Now`, `time.Since`, `math/rand`, `crypto/rand` en `internal/{world,memory,lore,graph}` y `fmt.Print*` en `internal/`.
+  - [x] Dado un archivo temporal en `internal/world/` que importa `net/http`, cuando corre `task lint`, entonces falla (se comprueba en local y el archivo no se sube).
+  - [x] `ci.yml` tiene los trabajos `lint`, `test` (ubuntu y windows) y `race`; acciones fijadas por resumen de commit; `permissions: contents: read`; `go mod verify` antes de compilar.
+  - [x] `go run ./cmd/lorekeep version` imprime la versión y sale con 0.
 - **Verify:** `task lint && go run ./cmd/lorekeep version`
 - **Fuera de alcance:** trabajos de CI de `itest`, `smoke`, `install`, `e2e`, `audit`, `cover` (T-013); web y eval (T-010, T-012)
 - **Riesgo → mitigación:** reglas de `depguard` mal escritas que no bloquean nada → la prueba con el archivo temporal es parte de "Terminado cuando".

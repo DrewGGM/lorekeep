@@ -1,0 +1,158 @@
+version: "2"
+
+run:
+  # Tagged tests are code too; lint them with everything else.
+  build-tags:
+    - integration
+    - live
+    - perf
+
+linters:
+  default: none
+  enable:
+    - cyclop
+    - depguard
+    - errcheck
+    - errorlint
+    - forbidigo
+    - funlen
+    - gosec
+    - govet
+    - ineffassign
+    - nestif
+    - revive
+    - staticcheck
+    - unused
+
+  settings:
+    cyclop:
+      max-complexity: 10
+
+    funlen:
+      lines: 50
+      statements: -1
+
+    nestif:
+      min-complexity: 4
+
+    revive:
+      enable-default-rules: true
+      rules:
+        - name: exported
+        - name: add-constant
+          arguments:
+            - allowInts: "0,1,2"
+              allowStrs: '""'
+
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^time\.(Now|Since)$
+          msg: "[domain-purity] the game clock is passed in as an argument"
+        - pattern: .*
+          pkg: ^(math/rand(/v2)?|crypto/rand)$
+          msg: "[domain-purity] randomness is passed in as an argument"
+        - pattern: ^fmt\.Print
+          msg: "[no-print] internal packages return values or log through trace"
+
+    # Boundary rules from docs/architecture.md section 5. Lax mode: anything not
+    # denied is allowed, and a longer allow entry overrides a shorter deny.
+    depguard:
+      rules:
+        leaf-world:
+          list-mode: lax
+          files: ["**/internal/world/**"]
+          allow: [lorekeep/internal/world]
+          deny:
+            - pkg: lorekeep/internal
+              desc: world imports no other internal package
+            - pkg: database/sql
+              desc: world receives and returns values; session persists them through mind
+            - pkg: net/http
+              desc: world is pure
+        leaf-graph:
+          list-mode: lax
+          files: ["**/internal/graph/**"]
+          allow: [lorekeep/internal/graph]
+          deny:
+            - pkg: lorekeep/internal
+              desc: graph imports no other internal package
+        leaf-llm:
+          list-mode: lax
+          files: ["**/internal/llm/**"]
+          allow: [lorekeep/internal/llm]
+          deny:
+            - pkg: lorekeep/internal
+              desc: llm imports no other internal package
+        leaf-embed:
+          list-mode: lax
+          files: ["**/internal/embed/**"]
+          allow: [lorekeep/internal/embed]
+          deny:
+            - pkg: lorekeep/internal
+              desc: embed imports no other internal package
+        leaf-session:
+          list-mode: lax
+          files: ["**/internal/session/**"]
+          allow: [lorekeep/internal/session]
+          deny:
+            - pkg: lorekeep/internal
+              desc: session imports no other internal package
+        leaf-trace:
+          list-mode: lax
+          files: ["**/internal/trace/**"]
+          allow: [lorekeep/internal/trace]
+          deny:
+            - pkg: lorekeep/internal
+              desc: trace imports no other internal package
+        llm-callers:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!**/internal/llm/**"
+            - "!**/internal/mind/**"
+            - "!**/internal/memory/reflect.go"
+            # Tests may build a fake client to wire mind; only production code converses.
+            - "!$test"
+          deny:
+            - pkg: lorekeep/internal/llm
+              desc: only mind and memory/reflect.go talk to the model
+        http-server:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!**/internal/api/**"
+            # Model and embedding adapters are HTTP clients, never servers.
+            - "!**/internal/llm/**"
+            - "!**/internal/embed/**"
+          deny:
+            - pkg: net/http
+              desc: only api serves HTTP
+        db-files:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!**/internal/session/**"
+          deny:
+            - pkg: modernc.org/sqlite
+              desc: only session opens database files
+
+  exclusions:
+    rules:
+      - linters: [forbidigo]
+        path-except: (^|/)internal/(world|memory|lore|graph)/
+        text: \[domain-purity\]
+      - linters: [forbidigo]
+        path-except: (^|/)internal/
+        text: \[no-print\]
+      # Magic-number rule applies to production code under internal/ only.
+      - linters: [revive]
+        path-except: (^|/)internal/
+        text: add-constant
+      - linters: [revive]
+        path: _test\.go$
+        text: add-constant
+
+formatters:
+  enable:
+    - gofmt

@@ -32,7 +32,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-002 Contrato OpenAPI del esqueleto
 - [x] T-003 Almacén de sesiones en SQLite
 - [x] T-004 Núcleo del motor de reglas
-- [ ] T-005 Carga del mundo y datos mínimos
+- [x] T-005 Carga del mundo y datos mínimos
 - [ ] T-006 Persistencia del estado del mundo y de los turnos
 - [ ] T-007 API de sesiones, estado y salud
 - [ ] T-008 Puerto de modelo, adaptador simulado y suite de contrato
@@ -130,10 +130,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* tipos de T-004
   - *Produce:* `Load(fsys fs.FS) (*Definition, error)` · `NewState(def *Definition) State` · `Definition.ContentHash string` (SHA-256 de los archivos leídos en orden)
 - **Terminado cuando:**
-  - [ ] `places.yaml` tiene `relay_hall` y `causeway_head` contiguos; `characters/maren.yaml` tiene nombre, oficio y una tarjeta de persona corta en inglés; `start.yaml` pone a `player` y `maren` en `relay_hall` y el reloj en el minuto 720.
-  - [ ] `Load` lee solo del `fs.FS` recibido (sin `os.Open`) y falla con un error que nombra archivo y campo ante un identificador de lugar desconocido.
-  - [ ] Dos llamadas sobre los mismos archivos dan el mismo `ContentHash`; cambiar un byte lo cambia.
-  - [ ] `gopkg.in/yaml.v3` anotado en el registro de dependencias.
+  - [x] `places.yaml` tiene `relay_hall` y `causeway_head` contiguos; `characters/maren.yaml` tiene nombre, oficio y una tarjeta de persona corta en inglés; `start.yaml` pone a `player` y `maren` en `relay_hall` y el reloj en el minuto 720.
+  - [x] `Load` lee solo del `fs.FS` recibido (sin `os.Open`) y falla con un error que nombra archivo y campo ante un identificador de lugar desconocido.
+  - [x] Dos llamadas sobre los mismos archivos dan el mismo `ContentHash`; cambiar un byte lo cambia.
+  - [x] `gopkg.in/yaml.v3` anotado en el registro de dependencias.
 - **Verify:** `go test ./internal/world/... -count=1 -run TestLoad`
 - **Fuera de alcance:** objetos, relaciones, horarios, reglas, variantes y validación (T-025); el mundo completo (T-027)
 - **Riesgo → mitigación:** el esqueleto se vuelve el mundo real por inercia → el contenido completo es otra tarea y este archivo se sustituye allí.

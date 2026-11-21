@@ -25,6 +25,16 @@ type Definition struct {
 	Characters map[EntityID]Character
 	Items      map[ItemID]Item
 	Lore       map[LoreID]bool
+	Start      Start
+	// ContentHash identifies the exact world files a session or a result
+	// was produced with.
+	ContentHash string
+}
+
+// Start is where a new session begins.
+type Start struct {
+	Minute    int
+	Positions map[EntityID]PlaceID
 }
 
 // Place is a location and the places reachable from it in one move.
@@ -34,10 +44,13 @@ type Place struct {
 	Adjacent []PlaceID
 }
 
-// Character is a non-player character.
+// Character is a non-player character. Persona is the short card, in
+// English, that the prompts quote.
 type Character struct {
-	ID   EntityID
-	Name string
+	ID      EntityID
+	Name    string
+	Trade   string
+	Persona string
 }
 
 // Item is an object that a place, a character or the player holds.

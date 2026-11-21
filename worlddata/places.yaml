@@ -1,0 +1,9 @@
+# Skeleton world: two places only. The full map of docs/world/world-bible.md
+# section 3 replaces this file.
+places:
+  - id: relay_hall
+    name: Relay Hall
+    adjacent: [causeway_head]
+  - id: causeway_head
+    name: Tonguehead
+    adjacent: [relay_hall]

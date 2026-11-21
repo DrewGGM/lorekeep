@@ -31,7 +31,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - [x] T-001 Andamiaje del repositorio, Task, linters y CI
 - [x] T-002 Contrato OpenAPI del esqueleto
 - [x] T-003 Almacén de sesiones en SQLite
-- [ ] T-004 Núcleo del motor de reglas
+- [x] T-004 Núcleo del motor de reglas
 - [ ] T-005 Carga del mundo y datos mínimos
 - [ ] T-006 Persistencia del estado del mundo y de los turnos
 - [ ] T-007 API de sesiones, estado y salud
@@ -108,13 +108,13 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* tipos `EntityID`, `PlaceID`, `ItemID`, `LoreID` (string) · `Definition` (lugares con contigüidad, personajes, objetos con `Takeable`) · `State{World *Definition; Minute int; Positions map[EntityID]PlaceID; Holders map[ItemID]Holder; Flags map[string]string; Trust map[Edge]int; Knows map[EntityID]map[LoreID]bool; Plans map[EntityID][]PlanBlock; Turn TurnScope}` · `Action{Type ActionType; Actor EntityID; Place PlaceID; Item ItemID; To, Target EntityID; Delta int; Lore LoreID; Block, Blocks int}` · `Event{Type EventType; Actor EntityID; Place PlaceID; Minute int; Payload map[string]string}` · `Rejection{Code RejectionCode; Precondition string}` · `Apply(s State, a Action) (State, []Event, *Rejection)` · `CheckInvariants(s State) error` · `Visible(s State, viewer EntityID) View` · `DecisionSchema(s State, actor EntityID) json.RawMessage` (enumerados de tipos e identificadores válidos del turno, derivados del catálogo) · constante `Player EntityID = "player"`
 - **Terminado cuando:**
-  - [ ] Pruebas escritas antes que el código (rojo visto) para `move_to` y `end_conversation` con las precondiciones de architecture §11, salvo el acceso por marea (T-022).
-  - [ ] Cada código de rechazo usado (`UNKNOWN_ACTION`, `UNKNOWN_ENTITY`, `NOT_ALLOWED_FOR_ACTOR`, `PRECONDITION_FAILED` con el nombre de la precondición) tiene una fila en la prueba de tabla.
-  - [ ] Un rechazo devuelve el estado de entrada sin cambios; `Apply` no modifica los mapas que recibe (copia al escribir).
-  - [ ] `CheckInvariants` comprueba los invariantes 1, 2, 3 y 5 de architecture §11.
-  - [ ] `Visible` devuelve lugar, personajes presentes, objetos que lleva y ve, hora de juego (FR-2; el diario llega en T-052).
-  - [ ] `catalog.go` es el registro único de acciones (tipo, actores permitidos, argumentos, función que la aplica); `Apply` despacha por él y `DecisionSchema` se genera de él.
-  - [ ] `DecisionSchema` produce un esquema JSON con `actions` de 0 a 2 elementos y `mood` de seis valores (architecture §11); prueba que añade una acción al catálogo de prueba y la encuentra en el esquema.
+  - [x] Pruebas escritas antes que el código (rojo visto) para `move_to` y `end_conversation` con las precondiciones de architecture §11, salvo el acceso por marea (T-022).
+  - [x] Cada código de rechazo usado (`UNKNOWN_ACTION`, `UNKNOWN_ENTITY`, `NOT_ALLOWED_FOR_ACTOR`, `PRECONDITION_FAILED` con el nombre de la precondición) tiene una fila en la prueba de tabla.
+  - [x] Un rechazo devuelve el estado de entrada sin cambios; `Apply` no modifica los mapas que recibe (copia al escribir).
+  - [x] `CheckInvariants` comprueba los invariantes 1, 2, 3 y 5 de architecture §11.
+  - [x] `Visible` devuelve lugar, personajes presentes, objetos que lleva y ve, hora de juego (FR-2; el diario llega en T-052).
+  - [x] `catalog.go` es el registro único de acciones (tipo, actores permitidos, argumentos, función que la aplica); `Apply` despacha por él y `DecisionSchema` se genera de él.
+  - [x] `DecisionSchema` produce un esquema JSON con `actions` de 0 a 2 elementos y `mood` de seis valores (architecture §11); prueba que añade una acción al catálogo de prueba y la encuentra en el esquema.
 - **Verify:** `go test ./internal/world/... -count=1`
 - **Fuera de alcance:** objetos (T-018), reglas (T-019), confianza y lore (T-020), reloj (T-022)
 - **Riesgo → mitigación:** mapas compartidos entre estados rompen la pureza → prueba que muta la salida y comprueba que la entrada no cambió.

@@ -19,6 +19,7 @@ Cada dependencia nueva añade una línea aquí en el mismo commit que la introdu
 | `golang.org/x/vuln` (`govulncheck`, directiva `tool` de `go.mod`) | v1.9.0 | BSD-3-Clause | Equipo de Go; v1.9.0 publicada 2026-10-11 | Bajo: solo la usa `task audit`; se cambia por el binario instalado a mano | T-001 |
 | `golangci-lint` (vía `go run` en `Taskfile.yml`) | v2.15.0 | GPL-3.0 (herramienta, no se enlaza) | golangci, activo; v2.15.0 publicada 2026-10-16 | Medio: `.golangci.yml` se traduce a `go vet`, `staticcheck` y revisión | T-001 |
 | Task (`go-task`, instalado en CI con `go install`) | v3.54.0 | MIT | go-task, activo; v3.54.0 publicada 2026-10-01 | Bajo: los comandos subyacentes están en `CONTRIBUTING.md` | T-001 |
+| Redocly CLI (`@redocly/cli`, vía `npx` en `Taskfile.yml`) | 2.76.0 | MIT | Redocly, activo; 2.76.0 publicada 2026-11-05 | Bajo: solo `task lint:api`; cualquier linter de OpenAPI 3.0 lo sustituye | T-002 |
 
 ## Cómo se añade un registro
 

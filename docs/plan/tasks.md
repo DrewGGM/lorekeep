@@ -29,7 +29,7 @@ Ningún comando de Verify habla con un modelo real salvo los que llevan `-tags=l
 Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la sesión; deja traza; CI y la suite de humo en verde. El modelo local real entra en M1 (T-014).
 
 - [x] T-001 Andamiaje del repositorio, Task, linters y CI
-- [ ] T-002 Contrato OpenAPI del esqueleto
+- [x] T-002 Contrato OpenAPI del esqueleto
 - [ ] T-003 Almacén de sesiones en SQLite
 - [ ] T-004 Núcleo del motor de reglas
 - [ ] T-005 Carga del mundo y datos mínimos
@@ -71,9 +71,9 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `api/openapi.yaml` con `POST /v1/sessions`, `GET /v1/sessions/{id}/state`, `DELETE /v1/sessions/{id}`, `POST /v1/sessions/{id}/turns` (`text/event-stream`, eventos `decision`, `speech.delta`, `speech.replace`, `state`, `done`, `error`), `GET /v1/sessions/{id}/turns/{turn_id}`, `GET /v1/health`; esquema `ErrorEnvelope` con todos los códigos de architecture §12; seguridad `bearerAuth`
 - **Terminado cuando:**
-  - [ ] Cada operación tiene un ejemplo de petición y de respuesta, incluida al menos una respuesta de error con la envoltura.
-  - [ ] El cuerpo de `POST /turns` es `{turn_id: uuid, character_id: string, text: string(maxLength 500)}`.
-  - [ ] `task lint:api` ejecuta el linter de OpenAPI (Redocly CLI, versión fijada en `Taskfile.yml`) y `task lint` lo incluye.
+  - [x] Cada operación tiene un ejemplo de petición y de respuesta, incluida al menos una respuesta de error con la envoltura.
+  - [x] El cuerpo de `POST /turns` es `{turn_id: uuid, character_id: string, text: string(maxLength 500)}`.
+  - [x] `task lint:api` ejecuta el linter de OpenAPI (Redocly CLI, versión fijada en `Taskfile.yml`) y `task lint` lo incluye.
 - **Verify:** `task lint:api`
 - **Fuera de alcance:** `/actions`, `/budget`, `/replays`, `/debug/*` (T-033, T-067, T-069, T-042)
 - **Riesgo → mitigación:** el contrato y los manejadores divergen → T-007 y T-009 validan respuestas contra este archivo.

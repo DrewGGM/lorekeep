@@ -4,12 +4,24 @@ vars:
   # Pinned here and used by CI through this file; `go run` builds it with the
   # toolchain from go.mod, so a contributor needs nothing installed beyond Go.
   GOLANGCI_LINT: github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+  REDOCLY_CLI: "@redocly/cli@2.76.0"
 
 tasks:
   lint:
     desc: Format check and lint
     cmds:
       - go run {{.GOLANGCI_LINT}} run ./...
+      - task: lint:api
+
+  lint:api:
+    desc: Lint the OpenAPI contract
+    env:
+      REDOCLY_TELEMETRY: "off"
+      REDOCLY_SUPPRESS_UPDATE_NOTICE: "true"
+    cmds:
+      # Strict ruleset turns warnings into failures. The 4xx rule is skipped
+      # because /v1/health has no client error to describe.
+      - npx --yes {{.REDOCLY_CLI}} lint api/openapi.yaml --extends=recommended-strict --skip-rule=operation-4xx-response
 
   test:
     desc: Unit tests

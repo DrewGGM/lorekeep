@@ -1,0 +1,744 @@
+openapi: 3.0.3
+info:
+  title: lorekeep API
+  version: 0.1.0
+  description: |
+    Authoritative game server for lorekeep. Every session route requires the
+    bearer token returned once by `POST /v1/sessions`. A wrong token and a
+    missing session produce the same 404 so that session identifiers cannot be
+    probed. Errors always use `ErrorEnvelope`; a 200 never carries an error.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: http://127.0.0.1:8787
+    description: Default local address (`LOREKEEP_ADDR`)
+security:
+  - bearerAuth: []
+tags:
+  - name: sessions
+    description: Session lifecycle and the state visible to the player.
+  - name: turns
+    description: Player speech to a character, streamed as server-sent events.
+  - name: health
+    description: Process and model provider liveness.
+
+paths:
+  /v1/sessions:
+    post:
+      operationId: createSession
+      summary: Create a session
+      description: Creates an isolated copy of the world. The token is returned only here.
+      tags: [sessions]
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+            example: {}
+      responses:
+        '201':
+          description: Session created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateSessionResponse'
+              example:
+                session_id: 3f9c2a7be41d08c56f7a1e93b2d4c6f80a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d
+                token: example-token-shown-once
+                state:
+                  minute: 720
+                  place: {id: relay_hall, name: Relay Hall}
+                  characters:
+                    - {id: maren, name: Maren}
+                  carried: []
+                  visible_items: []
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/sessions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    delete:
+      operationId: deleteSession
+      summary: Delete a session
+      description: Removes the session and every file that belongs to it.
+      tags: [sessions]
+      responses:
+        '204':
+          description: Session deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/SessionNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/sessions/{id}/state:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: getState
+      summary: Get the visible state
+      description: Only what the player can perceive; never hidden world state.
+      tags: [sessions]
+      responses:
+        '200':
+          description: State visible to the player.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisibleState'
+              example:
+                minute: 730
+                place: {id: relay_hall, name: Relay Hall}
+                characters:
+                  - {id: maren, name: Maren}
+                carried: []
+                visible_items: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/SessionNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/sessions/{id}/turns:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      operationId: createTurn
+      summary: Speak to a character
+      description: |
+        Streams the turn as server-sent events, in order: `decision`, one or
+        more `speech.delta`, `speech.replace` only if the output guard acted,
+        `state`, then `done`; or `error` at any point. Each SSE event is one
+        `TurnEvent`: the SSE `event` field is its `event` and the SSE `data`
+        field is its `data` serialized as JSON.
+
+        Resending a finished `turn_id` with the same body returns the stored
+        result as JSON without streaming or calling the model. The same
+        `turn_id` with a different body is `TURN_ID_CONFLICT`.
+      tags: [turns]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnRequest'
+            example:
+              turn_id: 7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d
+              character_id: maren
+              text: Good evening. Is the causeway open tonight?
+      responses:
+        '200':
+          description: Turn stream, or the stored result when the turn was already processed.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/TurnEvent'
+              examples:
+                decision:
+                  summary: First event of every turn
+                  value:
+                    event: decision
+                    data:
+                      applied:
+                        - {type: end_conversation}
+                      rejected: []
+                speechDelta:
+                  summary: A speech fragment
+                  value:
+                    event: speech.delta
+                    data: {text: 'The tide turns at nine. '}
+                done:
+                  summary: Last event of a successful turn
+                  value:
+                    event: done
+                    data:
+                      turn_id: 7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d
+                      prompt_tokens: 1840
+                      completion_tokens: 96
+                      ttft_ms: 620
+                      total_ms: 3410
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResult'
+              example:
+                turn_id: 7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d
+                seq: 1
+                character_id: maren
+                status: done
+                decision:
+                  applied:
+                    - {type: end_conversation}
+                  rejected: []
+                speech: The tide turns at nine. Mind the causeway after dark.
+        '400':
+          description: Malformed body, or `text` longer than 500 characters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                inputTooLong:
+                  value:
+                    error:
+                      code: INPUT_TOO_LONG
+                      message: Text must be at most 500 characters.
+                      details: {max_length: 500}
+                invalidRequest:
+                  value:
+                    error:
+                      code: INVALID_REQUEST
+                      message: The request body is not valid.
+                      details: {field: turn_id}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/SessionNotFound'
+        '409':
+          description: The character is elsewhere, a turn is running, or the `turn_id` was used with another body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                characterNotPresent:
+                  value:
+                    error:
+                      code: CHARACTER_NOT_PRESENT
+                      message: That character is not here.
+                turnInProgress:
+                  value:
+                    error:
+                      code: TURN_IN_PROGRESS
+                      message: A turn is already running for this session.
+                      details: {turn_id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d}
+                turnIdConflict:
+                  value:
+                    error:
+                      code: TURN_ID_CONFLICT
+                      message: This turn_id was already used with a different body.
+        '429':
+          description: Session turn limit, rate limit or daily budget reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                sessionTurnLimit:
+                  value:
+                    error:
+                      code: SESSION_TURN_LIMIT
+                      message: This session has used all of its turns.
+                rateLimited:
+                  value:
+                    error:
+                      code: RATE_LIMITED
+                      message: Too many requests. Try again shortly.
+                budgetExhausted:
+                  value:
+                    error:
+                      code: BUDGET_EXHAUSTED
+                      message: The daily budget is used up. Replays remain available.
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: The model provider is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MODEL_UNAVAILABLE
+                  message: The model is not available right now.
+
+  /v1/sessions/{id}/turns/{turn_id}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+      - $ref: '#/components/parameters/TurnId'
+    get:
+      operationId: getTurn
+      summary: Get a stored turn
+      description: The persisted result of a turn, including turns that failed after the engine applied actions.
+      tags: [turns]
+      responses:
+        '200':
+          description: Stored turn.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResult'
+              example:
+                turn_id: 7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d
+                seq: 1
+                character_id: maren
+                status: failed
+                decision:
+                  applied:
+                    - {type: move_to, place_id: causeway_head}
+                  rejected: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: No such session for this token, or no such turn in the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                sessionNotFound:
+                  value:
+                    error:
+                      code: SESSION_NOT_FOUND
+                      message: Session not found.
+                turnNotFound:
+                  value:
+                    error:
+                      code: TURN_NOT_FOUND
+                      message: Turn not found.
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Check health
+      description: Process liveness and the model provider circuit. Never exposes budget figures.
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: The process is up; `provider` tells whether the model is reachable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                provider:
+                  name: ollama
+                  circuit: closed
+                  last_ok_at: '2026-12-01T18:04:05Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The session token returned by `POST /v1/sessions`.
+
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      description: Session identifier returned by `POST /v1/sessions`.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]+$'
+        maxLength: 128
+      example: 3f9c2a7be41d08c56f7a1e93b2d4c6f80a1b3c5d7e9f0a2b4c6d8e0f1a3b5c7d
+    TurnId:
+      name: turn_id
+      in: path
+      required: true
+      description: The client-generated `turn_id` sent with the turn.
+      schema:
+        type: string
+        format: uuid
+      example: 7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d
+
+  responses:
+    InvalidRequest:
+      description: Unknown field, wrong type or body larger than 8 KB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: INVALID_REQUEST
+              message: The request body is not valid.
+              details: {field: mode}
+    Unauthorized:
+      description: Missing or malformed `Authorization` header.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: A bearer token is required.
+    SessionNotFound:
+      description: No such session for this token. A wrong token gives this same response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: SESSION_NOT_FOUND
+              message: Session not found.
+    RateLimited:
+      description: Rate limit or daily budget reached.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          examples:
+            rateLimited:
+              value:
+                error:
+                  code: RATE_LIMITED
+                  message: Too many requests. Try again shortly.
+            budgetExhausted:
+              value:
+                error:
+                  code: BUDGET_EXHAUSTED
+                  message: The daily budget is used up. Replays remain available.
+    InternalError:
+      description: Unexpected failure. Carries no internal detail.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: Something went wrong.
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+              description: Human-readable; clients branch on `code`, never on this text.
+            details:
+              type: object
+              additionalProperties: true
+
+    ErrorCode:
+      type: string
+      description: |
+        HTTP status per code: INPUT_TOO_LONG 400, INVALID_REQUEST 400,
+        UNAUTHORIZED 401, SESSION_NOT_FOUND 404, TURN_NOT_FOUND 404,
+        CHARACTER_NOT_PRESENT 409, TURN_IN_PROGRESS 409, ACTION_REJECTED 409,
+        TURN_ID_CONFLICT 409, SESSION_TURN_LIMIT 429, RATE_LIMITED 429,
+        BUDGET_EXHAUSTED 429, INTERNAL_ERROR 500, MODEL_UNAVAILABLE 503.
+      enum:
+        - INPUT_TOO_LONG
+        - INVALID_REQUEST
+        - UNAUTHORIZED
+        - SESSION_NOT_FOUND
+        - TURN_NOT_FOUND
+        - CHARACTER_NOT_PRESENT
+        - TURN_IN_PROGRESS
+        - ACTION_REJECTED
+        - TURN_ID_CONFLICT
+        - SESSION_TURN_LIMIT
+        - RATE_LIMITED
+        - BUDGET_EXHAUSTED
+        - INTERNAL_ERROR
+        - MODEL_UNAVAILABLE
+
+    CreateSessionRequest:
+      type: object
+      additionalProperties: false
+      description: No options yet; unknown fields are rejected.
+
+    CreateSessionResponse:
+      type: object
+      required: [session_id, token, state]
+      properties:
+        session_id:
+          type: string
+        token:
+          type: string
+          description: Shown once. The server keeps only its SHA-256 digest.
+        state:
+          $ref: '#/components/schemas/VisibleState'
+
+    EntityRef:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+
+    VisibleState:
+      type: object
+      required: [minute, place, characters, carried, visible_items]
+      properties:
+        minute:
+          type: integer
+          minimum: 0
+          description: Game minutes since midnight of the first day (720 is noon).
+        place:
+          $ref: '#/components/schemas/EntityRef'
+        characters:
+          type: array
+          description: Characters in the player's place.
+          items:
+            $ref: '#/components/schemas/EntityRef'
+        carried:
+          type: array
+          description: Items the player holds.
+          items:
+            $ref: '#/components/schemas/EntityRef'
+        visible_items:
+          type: array
+          description: Items the player can see in the current place.
+          items:
+            $ref: '#/components/schemas/EntityRef'
+
+    TurnRequest:
+      type: object
+      additionalProperties: false
+      required: [turn_id, character_id, text]
+      properties:
+        turn_id:
+          type: string
+          format: uuid
+          description: Idempotency key generated by the client.
+        character_id:
+          type: string
+          pattern: '^[a-z0-9_]+$'
+          maxLength: 64
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Longer text is rejected with `INPUT_TOO_LONG`.
+
+    Action:
+      type: object
+      required: [type]
+      description: An action from the engine catalog with the arguments it takes.
+      properties:
+        type:
+          type: string
+          example: give_item
+        place_id:
+          type: string
+        item_id:
+          type: string
+        to:
+          type: string
+        target_id:
+          type: string
+        lore_id:
+          type: string
+        delta:
+          type: integer
+        block:
+          type: integer
+        blocks:
+          type: integer
+
+    RejectedAction:
+      type: object
+      required: [code]
+      properties:
+        action:
+          $ref: '#/components/schemas/Action'
+        code:
+          type: string
+          enum:
+            - SCHEMA_INVALID
+            - UNKNOWN_ACTION
+            - UNKNOWN_ENTITY
+            - NOT_ALLOWED_FOR_ACTOR
+            - PRECONDITION_FAILED
+            - LIMIT_EXCEEDED
+        precondition:
+          type: string
+          description: Name of the failed precondition, with `PRECONDITION_FAILED`.
+
+    Decision:
+      type: object
+      required: [applied, rejected]
+      properties:
+        applied:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Action'
+        rejected:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/RejectedAction'
+
+    SpeechText:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: Plain text. Clients render it as a text node, never as HTML.
+
+    TurnDone:
+      type: object
+      required: [turn_id, prompt_tokens, completion_tokens, ttft_ms, total_ms]
+      properties:
+        turn_id:
+          type: string
+          format: uuid
+        prompt_tokens:
+          type: integer
+          minimum: 0
+        completion_tokens:
+          type: integer
+          minimum: 0
+        ttft_ms:
+          type: integer
+          minimum: 0
+          description: Milliseconds from the request to the first speech fragment.
+        total_ms:
+          type: integer
+          minimum: 0
+
+    TurnEvent:
+      description: One server-sent event of the turn stream.
+      oneOf:
+        - $ref: '#/components/schemas/DecisionEvent'
+        - $ref: '#/components/schemas/SpeechDeltaEvent'
+        - $ref: '#/components/schemas/SpeechReplaceEvent'
+        - $ref: '#/components/schemas/StateEvent'
+        - $ref: '#/components/schemas/DoneEvent'
+        - $ref: '#/components/schemas/ErrorEvent'
+      discriminator:
+        propertyName: event
+        mapping:
+          decision: '#/components/schemas/DecisionEvent'
+          speech.delta: '#/components/schemas/SpeechDeltaEvent'
+          speech.replace: '#/components/schemas/SpeechReplaceEvent'
+          state: '#/components/schemas/StateEvent'
+          done: '#/components/schemas/DoneEvent'
+          error: '#/components/schemas/ErrorEvent'
+
+    DecisionEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [decision]
+        data:
+          $ref: '#/components/schemas/Decision'
+
+    SpeechDeltaEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [speech.delta]
+        data:
+          $ref: '#/components/schemas/SpeechText'
+
+    SpeechReplaceEvent:
+      type: object
+      required: [event, data]
+      description: Replaces all speech shown so far for this turn.
+      properties:
+        event:
+          type: string
+          enum: [speech.replace]
+        data:
+          $ref: '#/components/schemas/SpeechText'
+
+    StateEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [state]
+        data:
+          $ref: '#/components/schemas/VisibleState'
+
+    DoneEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [done]
+        data:
+          $ref: '#/components/schemas/TurnDone'
+
+    ErrorEvent:
+      type: object
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [error]
+        data:
+          $ref: '#/components/schemas/ErrorEnvelope'
+
+    TurnResult:
+      type: object
+      required: [turn_id, seq, character_id, status]
+      properties:
+        turn_id:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          minimum: 1
+        character_id:
+          type: string
+        status:
+          type: string
+          enum: [running, done, failed, timeout]
+        decision:
+          $ref: '#/components/schemas/Decision'
+        speech:
+          type: string
+
+    Health:
+      type: object
+      required: [status, provider]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        provider:
+          type: object
+          required: [name, circuit]
+          properties:
+            name:
+              type: string
+              enum: [fake, ollama, openaicompat]
+            circuit:
+              type: string
+              enum: [closed, open]
+              description: Open while recent model calls fail; turns then get `MODEL_UNAVAILABLE`.
+            last_ok_at:
+              type: string
+              format: date-time
+              description: Time of the last successful model call; absent if none yet.

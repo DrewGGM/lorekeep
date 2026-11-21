@@ -567,7 +567,7 @@ Una sola envoltura de error en toda la API; nunca un 200 con error dentro:
 {"error": {"code": "TURN_IN_PROGRESS", "message": "A turn is already running for this session.", "details": {"turn_id": "…"}}}
 ```
 
-Códigos: `INPUT_TOO_LONG` (400), `INVALID_REQUEST` (400), `UNAUTHORIZED` (401), `SESSION_NOT_FOUND` (404), `CHARACTER_NOT_PRESENT` (409), `TURN_IN_PROGRESS` (409), `ACTION_REJECTED` (409), `TURN_ID_CONFLICT` (409), `SESSION_TURN_LIMIT` (429), `RATE_LIMITED` (429), `BUDGET_EXHAUSTED` (429), `MODEL_UNAVAILABLE` (503).
+Códigos: `INPUT_TOO_LONG` (400), `INVALID_REQUEST` (400), `UNAUTHORIZED` (401), `SESSION_NOT_FOUND` (404), `TURN_NOT_FOUND` (404), `CHARACTER_NOT_PRESENT` (409), `TURN_IN_PROGRESS` (409), `ACTION_REJECTED` (409), `TURN_ID_CONFLICT` (409), `SESSION_TURN_LIMIT` (429), `RATE_LIMITED` (429), `BUDGET_EXHAUSTED` (429), `INTERNAL_ERROR` (500, sin detalle), `MODEL_UNAVAILABLE` (503).
 
 ### Contrato de idempotencia
 

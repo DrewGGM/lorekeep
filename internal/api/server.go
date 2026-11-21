@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
 	"lorekeep/internal/mind"
 	"lorekeep/internal/session"
@@ -36,6 +37,10 @@ type Deps struct {
 
 type server struct {
 	Deps
+	// running maps a session identifier to the turn it is running. A turn
+	// reads the state when it starts and writes it back whole, so a second
+	// turn of the same session at the same time would lose one of the two.
+	running sync.Map
 }
 
 // New returns the handler for every /v1 route. A request with a method or

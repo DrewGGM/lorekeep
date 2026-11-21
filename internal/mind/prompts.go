@@ -12,7 +12,7 @@ import (
 
 // PromptVersion identifies the prompt texts in this file. Change it with any
 // edit to them; every trace records it.
-const PromptVersion = "p-001"
+const PromptVersion = "p-002"
 
 const (
 	roleSystem = "system"
@@ -76,23 +76,25 @@ func decisionMessages(shared llm.Message, line string) []llm.Message {
 	}
 }
 
-func speechMessages(shared llm.Message, d Decision, mood, line string) []llm.Message {
+func speechMessages(shared llm.Message, outcome, line string) []llm.Message {
 	return []llm.Message{
 		shared,
-		{Role: roleSystem, Content: speechInstructions + "\n\n" + outcome(d, mood)},
+		{Role: roleSystem, Content: speechInstructions + "\n\n" + outcome},
 		{Role: roleUser, Content: quotePlayer(line)},
 	}
 }
 
 // outcome tells the speech phase what the engine did with each proposal,
 // with the reason for every rejection, so the character can speak to it.
-func outcome(d Decision, mood string) string {
+// Codes and preconditions come from the engine and parseDecision checked
+// the mood; the proposals go through describe.
+func outcome(def *world.Definition, d Decision, mood string) string {
 	lines := []string{"Outcome of your decision this turn:"}
 	if len(d.Applied)+len(d.Rejected) == 0 {
 		lines = append(lines, "- You took no action.")
 	}
 	for _, p := range d.Applied {
-		lines = append(lines, fmt.Sprintf("- Happened: %s.", p))
+		lines = append(lines, fmt.Sprintf("- Happened: %s.", p.describe(def, true)))
 	}
 	for _, r := range d.Rejected {
 		reason := r.Code
@@ -101,7 +103,7 @@ func outcome(d Decision, mood string) string {
 		}
 		what := "your decision could not be read"
 		if r.Action != nil {
-			what = r.Action.String()
+			what = r.Action.describe(def, r.Code != rejUnknownAction)
 		}
 		lines = append(lines, fmt.Sprintf("- Did not happen: %s (%s).", what, reason))
 	}
@@ -111,11 +113,19 @@ func outcome(d Decision, mood string) string {
 	return strings.Join(lines, "\n")
 }
 
-// String names the action and its set arguments, in catalog field order.
-func (p Proposal) String() string {
+// describe names the action and its set arguments, in catalog field order,
+// for a system message. The model wrote every string in p, so the type is
+// named only when the engine recognised it (knownType) and a text argument
+// only when it is a world identifier: anything else would be promoted from
+// quoted data to instructions (TH-6).
+func (p Proposal) describe(def *world.Definition, knownType bool) string {
+	if !knownType {
+		return "an unknown action"
+	}
 	args := []struct{ name, value string }{
-		{"place_id", p.PlaceID}, {"item_id", p.ItemID}, {"to", p.To}, {"target_id", p.TargetID},
-		{"lore_id", p.LoreID}, {"delta", intArg(p.Delta)}, {"block", intArg(p.Block)}, {"blocks", intArg(p.Blocks)},
+		{"place_id", worldID(def, p.PlaceID)}, {"item_id", worldID(def, p.ItemID)}, {"to", worldID(def, p.To)},
+		{"target_id", worldID(def, p.TargetID)}, {"lore_id", worldID(def, p.LoreID)},
+		{"delta", intArg(p.Delta)}, {"block", intArg(p.Block)}, {"blocks", intArg(p.Blocks)},
 	}
 	parts := []string{p.Type}
 	for _, a := range args {
@@ -126,6 +136,18 @@ func (p Proposal) String() string {
 	return strings.Join(parts, " ")
 }
 
+// worldID is id when the world defines it or it is unset, and a fixed
+// placeholder otherwise.
+func worldID(def *world.Definition, id string) string {
+	_, place := def.Places[world.PlaceID(id)]
+	_, character := def.Characters[world.EntityID(id)]
+	_, item := def.Items[world.ItemID(id)]
+	if id == "" || place || character || item || def.Lore[world.LoreID(id)] || world.EntityID(id) == world.Player {
+		return id
+	}
+	return "(unknown)"
+}
+
 func intArg(n int) string {
 	if n == 0 {
 		return ""
@@ -134,14 +156,15 @@ func intArg(n int) string {
 }
 
 // quotePlayer puts player text in a delimited block attributed to the
-// traveller (AD-6). Control and format characters go, so the text cannot
-// fake line structure or hide bidirectional overrides; angle brackets are
-// swapped for look-alikes, so it cannot close the block; and it is cut to
-// maxQuotedRunes.
+// traveller (AD-6). Line breaks, the Unicode line and paragraph separators
+// included, become spaces and other control and format characters go, so
+// the text cannot fake line structure or hide bidirectional overrides;
+// angle brackets are swapped for look-alikes, so it cannot close the block;
+// and it is cut to maxQuotedRunes.
 func quotePlayer(text string) string {
 	clean := []rune(strings.Map(func(r rune) rune {
 		switch {
-		case unicode.IsControl(r) && unicode.IsSpace(r):
+		case unicode.IsControl(r) && unicode.IsSpace(r), unicode.In(r, unicode.Zl, unicode.Zp):
 			return ' '
 		case unicode.IsControl(r) || unicode.Is(unicode.Cf, r):
 			return -1

@@ -1,6 +1,9 @@
 package world
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"slices"
+)
 
 // actorSet says which kinds of entity may perform an action.
 type actorSet uint8
@@ -49,6 +52,9 @@ var catalog = []actionSpec{
 
 // moods colour the speech phase only; the engine never reads them.
 var moods = []string{"neutral", "warm", "wary", "curious", "annoyed", "afraid"}
+
+// IsMood reports whether m is one of the moods DecisionSchema offers.
+func IsMood(m string) bool { return slices.Contains(moods, m) }
 
 const maxActionsPerTurn = 2
 

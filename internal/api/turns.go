@@ -16,6 +16,8 @@ import (
 const (
 	codeInputTooLong        = "INPUT_TOO_LONG"
 	codeCharacterNotPresent = "CHARACTER_NOT_PRESENT"
+	codeTurnInProgress      = "TURN_IN_PROGRESS"
+	codeTurnIDConflict      = "TURN_ID_CONFLICT"
 	// maxTextRunes is TurnRequest.text maxLength in api/openapi.yaml.
 	maxTextRunes = 500
 	eventError   = "error"
@@ -34,19 +36,33 @@ type turnRequest struct {
 
 // createTurn streams the turn as server-sent events. The stream starts with
 // the first event, so a turn refused before then still gets a plain JSON
-// error with its own status.
+// error with its own status. One turn per session runs at a time.
 func (s *server) createTurn(w http.ResponseWriter, r *http.Request, sess *session.Session) {
 	var req turnRequest
 	if !decodeBody(w, r, &req) || !validTurn(w, req) {
 		return
 	}
+	if running, busy := s.running.LoadOrStore(sess.ID(), req.TurnID); busy {
+		writeError(w, http.StatusConflict, codeTurnInProgress, "A turn is already running for this session.",
+			map[string]any{"turn_id": running})
+		return
+	}
+	defer s.running.Delete(sess.ID())
 	stream := &eventStream{w: w}
 	in := mind.TurnInput{TurnID: req.TurnID, CharacterID: req.CharacterID, Text: req.Text}
-	_, err := s.Mind.Turn(r.Context(), sess, in, stream.send)
+	if _, err := s.Mind.Turn(r.Context(), sess, in, stream.send); err != nil {
+		turnFailed(w, r, stream, err)
+	}
+}
+
+// turnFailed reports err with its own status while nothing was streamed,
+// and as an error event once the stream has started.
+func turnFailed(w http.ResponseWriter, r *http.Request, stream *eventStream, err error) {
 	switch {
-	case err == nil:
 	case !stream.started && errors.Is(err, mind.ErrCharacterNotPresent):
 		writeError(w, http.StatusConflict, codeCharacterNotPresent, "That character is not here.", nil)
+	case !stream.started && errors.Is(err, mind.ErrTurnExists):
+		writeError(w, http.StatusConflict, codeTurnIDConflict, "This turn_id was already used in this session.", nil)
 	case !stream.started:
 		internalError(w, r, err)
 	default:

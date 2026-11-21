@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -15,9 +16,15 @@ import (
 	"lorekeep/internal/world"
 )
 
-// ErrCharacterNotPresent means the character is not where the player is, or
-// does not exist. Turn returns it before calling the model or emitting.
-var ErrCharacterNotPresent = errors.New("character not present")
+// Errors Turn returns before calling the model or emitting anything.
+var (
+	// ErrCharacterNotPresent means the character is not where the player
+	// is, or does not exist.
+	ErrCharacterNotPresent = errors.New("character not present")
+	// ErrTurnExists means the session already has a turn with this
+	// identifier. Running it again would apply its actions twice.
+	ErrTurnExists = errors.New("turn identifier already used")
+)
 
 // Token caps of ADR-0002, then the names that api/openapi.yaml and the turn
 // table use.
@@ -37,6 +44,8 @@ const (
 	statusFailed  = "failed"
 
 	rejSchemaInvalid = "SCHEMA_INVALID"
+	// rejUnknownAction is the engine's code for a type outside the catalog.
+	rejUnknownAction = "UNKNOWN_ACTION"
 
 	// defaultArm is the predetermined arm of architecture sections 8, 9 and
 	// 11, recorded in every trace; T-042 lets eval sessions choose another.
@@ -176,7 +185,7 @@ func (t *turn) run(ctx context.Context) (TurnResult, error) {
 	if err != nil {
 		return TurnResult{}, err
 	}
-	speech, err := t.speak(ctx, speechMessages(shared, d, mood, t.in.Text))
+	speech, err := t.speak(ctx, speechMessages(shared, outcome(t.world, d, mood), t.in.Text))
 	if err != nil {
 		return TurnResult{}, errors.Join(err, t.finish(context.WithoutCancel(ctx), statusFailed, ""))
 	}
@@ -187,12 +196,18 @@ func (t *turn) run(ctx context.Context) (TurnResult, error) {
 	return TurnResult{Seq: t.row.Seq, Decision: d, Speech: speech}, nil
 }
 
-// begin loads the state and numbers the turn, and refuses a character that
-// is not with the player.
+// begin loads the state and numbers the turn, and refuses a turn
+// identifier already used and a character that is not with the player.
 func (t *turn) begin(ctx context.Context) error {
 	var seq int
 	err := t.sess.Tx(ctx, func(tx *sql.Tx) error {
-		var err error
+		_, found, err := session.GetTurn(tx, t.in.TurnID)
+		if err != nil {
+			return err
+		}
+		if found {
+			return ErrTurnExists
+		}
 		if t.state, err = LoadState(tx, t.world); err != nil {
 			return err
 		}
@@ -298,20 +313,22 @@ func (t *turn) finish(ctx context.Context, status, speech string) error {
 	return nil
 }
 
-// parseDecision reads the model's decision. Anything the schema would not
-// allow (malformed JSON, unknown fields, too many actions) is unreadable;
+// parseDecision reads the model's decision. It is unreadable when it is not
+// one JSON object, has a field the schema lacks, misses actions or mood,
+// has too many actions or a mood outside the schema's list. Action types,
 // identifiers and preconditions are left to the engine.
 func parseDecision(text string) ([]Proposal, string, bool) {
 	var out struct {
-		Actions []Proposal `json:"actions"`
-		Mood    string     `json:"mood"`
+		Actions *[]Proposal `json:"actions"`
+		Mood    string      `json:"mood"`
 	}
 	dec := json.NewDecoder(strings.NewReader(text))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&out); err != nil || len(out.Actions) > maxProposals {
+	if dec.Decode(&out) != nil || !errors.Is(dec.Decode(&struct{}{}), io.EOF) ||
+		out.Actions == nil || len(*out.Actions) > maxProposals || !world.IsMood(out.Mood) {
 		return nil, "", false
 	}
-	return out.Actions, out.Mood, true
+	return *out.Actions, out.Mood, true
 }
 
 // action is p performed by actor. The actor always comes from the server.

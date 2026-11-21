@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"runtime/debug"
@@ -25,8 +26,12 @@ import (
 )
 
 const (
-	usage        = "usage: lorekeep version | serve [--provider fake|ollama|openaicompat] [--smoke] | trace stats [--since <duration>]"
-	providerFake = "fake"
+	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>]"
+	providerFake   = "fake"
+	providerOllama = "ollama"
+	// ollamaNumCtx is the local context size that architecture section 6
+	// budgets for: 2,250 prompt tokens plus both replies, with room to spare.
+	ollamaNumCtx = 4096
 	// webDist is where `pnpm -C web build` leaves the client.
 	webDist           = "web/dist"
 	modeEval          = "eval"
@@ -70,17 +75,16 @@ func main() {
 
 // config is the environment of architecture section 14 that serve reads.
 type config struct {
-	mode, addr, dataDir, provider string
+	mode, addr, dataDir, provider, model, baseURL string
 }
 
 // serve runs the API and the web client until SIGINT or SIGTERM, reading
 // the world from ./worlddata; with --smoke it plays one turn against itself
-// and exits instead. Only the fake provider exists so far; Ollama arrives
-// with T-014.
+// and exits instead. The openaicompat provider arrives with T-041.
 func serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
-	provider := flags.String("provider", envOr("LOREKEEP_PROVIDER", "ollama"),
-		"model provider: fake, ollama or openaicompat (only fake so far); defaults to LOREKEEP_PROVIDER")
+	provider := flags.String("provider", envOr("LOREKEEP_PROVIDER", providerOllama),
+		"model provider: fake or ollama (openaicompat not yet); defaults to LOREKEEP_PROVIDER")
 	smoke := flags.Bool("smoke", false, "play one turn against the started server, then exit")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -90,6 +94,8 @@ func serve(args []string) error {
 		addr:     envOr("LOREKEEP_ADDR", "127.0.0.1:8787"),
 		dataDir:  envOr("LOREKEEP_DATA_DIR", "data"),
 		provider: *provider,
+		model:    envOr("LOREKEEP_MODEL", "qwen3:8b"),
+		baseURL:  envOr("LOREKEEP_LLM_BASE_URL", "http://127.0.0.1:11434"),
 	}
 	if err := cfg.check(); err != nil {
 		return err
@@ -104,7 +110,7 @@ func serve(args []string) error {
 	}
 	handler := api.WithClient(api.New(api.Deps{
 		Store: store, World: def, Mode: cfg.mode, Provider: cfg.provider,
-		Mind: mind.New(mind.Deps{World: def, LLM: llm.NewFake(llm.DefaultFakeScript()), TraceDB: store.AppDB()}),
+		Mind: mind.New(mind.Deps{World: def, LLM: cfg.client(), TraceDB: store.AppDB()}),
 	}), os.DirFS(webDist))
 	run := listen
 	if *smoke {
@@ -114,18 +120,16 @@ func serve(args []string) error {
 }
 
 // check enforces the startup rules of architecture section 14: eval mode
-// only on a loopback address, and never the fake model in public mode.
+// only on a loopback address, a provider that exists with a usable URL, and
+// never the fake model in public mode.
 func (c config) check() error {
 	switch c.mode {
 	case "local", modeEval, modePublic:
 	default:
 		return fmt.Errorf("LOREKEEP_MODE %q: want local, eval or public", c.mode)
 	}
-	if c.provider != providerFake {
-		return fmt.Errorf("provider %q is not available yet: use --provider fake", c.provider)
-	}
-	if c.mode == modePublic {
-		return errors.New("public mode refuses the fake provider")
+	if err := c.checkProvider(); err != nil {
+		return err
 	}
 	host, _, err := net.SplitHostPort(c.addr)
 	if err != nil {
@@ -135,6 +139,30 @@ func (c config) check() error {
 		return fmt.Errorf("eval mode needs a loopback address, got %q", c.addr)
 	}
 	return nil
+}
+
+func (c config) checkProvider() error {
+	switch c.provider {
+	case providerFake:
+		if c.mode == modePublic {
+			return errors.New("public mode refuses the fake provider")
+		}
+	case providerOllama:
+		if u, err := url.Parse(c.baseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("LOREKEEP_LLM_BASE_URL %q: want an http or https URL", c.baseURL)
+		}
+	default:
+		return fmt.Errorf("provider %q is not available yet: use fake or ollama", c.provider)
+	}
+	return nil
+}
+
+// client is the model the configuration names; check has validated it.
+func (c config) client() llm.Client {
+	if c.provider == providerFake {
+		return llm.NewFake(llm.DefaultFakeScript())
+	}
+	return llm.NewOllama(llm.OllamaConfig{BaseURL: c.baseURL, Model: c.model, NumCtx: ollamaNumCtx})
 }
 
 // listen serves h on addr until an interrupt, then lets running turns finish.

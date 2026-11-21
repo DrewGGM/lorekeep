@@ -294,7 +294,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 
 ## M1 — Supuesto más riesgoso: modelo local en 8 GB (objetivo 2026-12-20)
 
-- [ ] T-014 Adaptador de Ollama
+- [x] T-014 Adaptador de Ollama
 - [ ] T-015 Banco de decisión
 - [ ] T-016 Correr el banco y fijar el modelo predeterminado
 
@@ -308,10 +308,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `llm.NewOllama(cfg OllamaConfig) Client` · `OllamaConfig{BaseURL, Model string; NumCtx int; HTTP *http.Client}`
 - **Terminado cuando:**
-  - [ ] Chat nativo en flujo con `format` (esquema) cuando la petición trae `Schema`; `num_ctx` 4.096; semilla y temperatura de la petición; razonamiento previo de Qwen3 desactivado como indica architecture §13.
-  - [ ] `ChatResult` trae tokens de entrada y salida, TTFT y total, tomados de la respuesta del servidor; los tiempos de evaluación del prompt quedan disponibles para el banco.
-  - [ ] `llmtest.Run` pasa contra un servidor `httptest` que reproduce las respuestas grabadas.
-  - [ ] Prueba `live` que hace una llamada real con esquema a `qwen3:8b`; `serve --provider ollama` juega un turno real en la pantalla.
+  - [x] Chat nativo en flujo con `format` (esquema) cuando la petición trae `Schema`; `num_ctx` 4.096; semilla y temperatura de la petición; razonamiento previo de Qwen3 desactivado como indica architecture §13.
+  - [x] `ChatResult` trae tokens de entrada y salida, TTFT y total, tomados de la respuesta del servidor; los tiempos de evaluación del prompt quedan disponibles para el banco.
+  - [x] `llmtest.Run` pasa contra un servidor `httptest` que reproduce las respuestas grabadas.
+  - [x] Prueba `live` que hace una llamada real con esquema a `qwen3:8b`; `serve --provider ollama` juega un turno real en la pantalla.
 - **Verify:** `go test ./internal/llm/... -count=1 -run TestContract && go test -tags=live ./internal/llm/... -count=1 -run TestOllamaLive`
 - **Fuera de alcance:** embeddings (T-030), herramientas nativas (T-056)
 - **Riesgo → mitigación:** formato de flujo distinto al grabado → las grabaciones se generan con la prueba `live`, no a mano.

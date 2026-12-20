@@ -295,7 +295,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 ## M1 — Supuesto más riesgoso: modelo local en 8 GB (objetivo 2026-12-20)
 
 - [x] T-014 Adaptador de Ollama
-- [ ] T-015 Banco de decisión
+- [x] T-015 Banco de decisión
 - [ ] T-016 Correr el banco y fijar el modelo predeterminado
 
 ---
@@ -327,11 +327,11 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `llm.NewOllama`, `world.DecisionSchema`
   - *Produce:* `lorekeep bench --model <tag> | --from-lock <ruta> [--check] [--out <ruta>]`
 - **Terminado cuando:**
-  - [ ] `prompts.yaml`: 6 contextos de unos 2.000 tokens (uno por personaje de la biblia, con persona, escena, memorias y lore de ejemplo en las proporciones de architecture §6) × 10 frases del jugador = 60 prompts, cada uno con los identificadores válidos y si exige acción.
-  - [ ] Por prompt mide: esquema válido, acción semánticamente válida, decisión TTFT y total, TTFT de la llamada de habla con el mismo prefijo, tokens/s del habla y tiempo de evaluación del prompt en la segunda llamada (A-4); muestrea `nvidia-smi` cada 200 ms para el pico de VRAM.
-  - [ ] Mide la relación caracteres/token real del modelo (TD-2).
-  - [ ] `--check` sale con 1 si no se cumplen los umbrales del PRD: ≥ 99 % esquema válido, ≥ 90 % semánticamente válidas, decisión p95 ≤ 1,8 s, habla ≥ 25 tokens/s, pico ≤ 7,5 GB.
-  - [ ] `bench_test.go` prueba el cálculo de percentiles y de validez con el simulado.
+  - [x] `prompts.yaml`: 6 contextos de unos 2.000 tokens (uno por personaje de la biblia, con persona, escena, memorias y lore de ejemplo en las proporciones de architecture §6) × 10 frases del jugador = 60 prompts, cada uno con los identificadores válidos y si exige acción.
+  - [x] Por prompt mide: esquema válido, acción semánticamente válida, decisión TTFT y total, TTFT de la llamada de habla con el mismo prefijo, tokens/s del habla y tiempo de evaluación del prompt en la segunda llamada (A-4); muestrea `nvidia-smi` cada 200 ms para el pico de VRAM.
+  - [x] Mide la relación caracteres/token real del modelo (TD-2).
+  - [x] `--check` sale con 1 si no se cumplen los umbrales del PRD: ≥ 99 % esquema válido, ≥ 90 % semánticamente válidas, decisión p95 ≤ 1,8 s, habla ≥ 25 tokens/s, pico ≤ 7,5 GB.
+  - [x] `bench_test.go` prueba el cálculo de percentiles y de validez con el simulado.
 - **Verify:** `go test ./cmd/lorekeep/... -count=1 -run TestBench`
 - **Fuera de alcance:** elegir el modelo (T-016)
 - **Riesgo → mitigación:** prompts del banco poco representativos → las proporciones salen del presupuesto de architecture §6 y se revisan en T-038 contra prompts reales.

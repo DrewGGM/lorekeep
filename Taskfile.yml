@@ -70,9 +70,9 @@ tasks:
       - echo "not available until T-044" && exit 1
 
   bench:
-    desc: Decision bench against a local model
+    desc: Decision bench against a local model (task bench -- --model qwen3:8b --check)
     cmds:
-      - echo "not available until T-015" && exit 1
+      - go run ./cmd/lorekeep bench {{.CLI_ARGS}}
 
   audit:
     desc: Vulnerability scan

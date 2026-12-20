@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>]"
+	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>] | bench (--model <tag> | --from-lock <path>) [--check] [--out <dir>]"
 	providerFake   = "fake"
 	providerOllama = "ollama"
 	// ollamaNumCtx is the local context size that architecture section 6
@@ -63,6 +63,8 @@ func main() {
 		err = serve(os.Args[2:])
 	case "trace":
 		err = traceCmd(os.Args[2:])
+	case "bench":
+		err = benchCmd(os.Args[2:])
 	default:
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)

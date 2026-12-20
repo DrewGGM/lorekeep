@@ -12,7 +12,6 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -30,17 +29,12 @@ import (
 )
 
 const (
-	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>] | bench (--model <tag> | --from-lock <path>) [--check] [--out <dir>] | world validate <dir> [--strict] | world build <dir> [--provider fake|ollama] [--out <file>]"
-	providerFake   = "fake"
-	providerOllama = "ollama"
-	defaultBaseURL = "http://127.0.0.1:11434"
+	usage = "usage: lorekeep version | serve [--provider fake|ollama|openaicompat] [--smoke] | trace stats [--since <duration>] | bench (--model <tag> | --from-lock <path>) [--check] [--out <dir>] | world validate <dir> [--strict] | world build <dir> [--provider fake|ollama|openaicompat] [--out <file>]"
 	// ollamaNumCtx is the local context size that architecture section 6
 	// budgets for: 2,250 prompt tokens plus both replies, with room to spare.
 	ollamaNumCtx = 4096
 	// webDist is where `pnpm -C web build` leaves the client.
 	webDist           = "web/dist"
-	modeEval          = "eval"
-	modePublic        = "public"
 	readHeaderTimeout = 5 * time.Second
 	// readTimeout bounds headers and body together, so a client cannot hold
 	// a connection by trickling its 8 KB body. There is no WriteTimeout: it
@@ -82,62 +76,46 @@ func main() {
 	}
 }
 
-// config is the environment of architecture section 14 that serve reads.
-type config struct {
-	mode, addr, dataDir, provider, model, baseURL string
-}
-
 // serve runs the API and the web client until SIGINT or SIGTERM, reading
 // the world and its lore from ./worlddata and the world index from the data
 // folder, which it builds first when missing or stale; with --smoke it plays
-// one turn against itself and exits instead. The openaicompat provider
-// arrives with T-041.
+// one turn against itself and exits instead.
 func serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
-	provider := flags.String("provider", envOr("LOREKEEP_PROVIDER", providerOllama),
-		"model provider: fake or ollama (openaicompat not yet); defaults to LOREKEEP_PROVIDER")
+	provider := flags.String("provider", "", "model provider: fake, ollama or openaicompat; defaults to "+envProvider)
 	smoke := flags.Bool("smoke", false, "play one turn against the started server, then exit")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	cfg := config{
-		mode:     envOr("LOREKEEP_MODE", "local"),
-		addr:     envOr("LOREKEEP_ADDR", "127.0.0.1:8787"),
-		dataDir:  envOr("LOREKEEP_DATA_DIR", "data"),
-		provider: *provider,
-		model:    envOr("LOREKEEP_MODEL", "qwen3:8b"),
-		baseURL:  envOr("LOREKEEP_LLM_BASE_URL", defaultBaseURL),
-	}
-	if err := cfg.check(); err != nil {
+	cfg, err := loadConfig(envWith(*provider))
+	if err != nil {
 		return err
 	}
 	def, entries, err := loadWorld("worlddata")
 	if err != nil {
 		return err
 	}
-	e, err := embedder(cfg.provider)
+	e := embedder(cfg)
+	idx, err := loadIndex(cfg.DataDir, def, entries, e)
 	if err != nil {
 		return err
 	}
-	idx, err := loadIndex(cfg.dataDir, def, entries, e)
+	store, err := session.OpenStore(cfg.DataDir)
 	if err != nil {
 		return err
 	}
-	store, err := session.OpenStore(cfg.dataDir)
-	if err != nil {
-		return err
-	}
+	client, concurrency := cfg.client()
 	m := mind.New(mind.Deps{
-		World: def, Lore: idx, Embedder: e, LLM: llm.NewScheduler(cfg.client(), 1), TraceDB: store.AppDB(),
-		Sessions: store, InlineBackground: cfg.provider == providerFake,
+		World: def, Lore: idx, Embedder: e, LLM: llm.NewScheduler(client, concurrency), TraceDB: store.AppDB(),
+		Sessions: store, InlineBackground: cfg.Provider == providerFake,
 	})
-	handler := api.WithClient(api.New(api.Deps{Store: store, World: def, Mode: cfg.mode, Provider: cfg.provider, Mind: m}),
+	handler := api.WithClient(api.New(api.Deps{Store: store, World: def, Mode: cfg.Mode, Provider: cfg.Provider, Mind: m}),
 		os.DirFS(webDist))
 	run := listen
 	if *smoke {
 		run = smokeServe
 	}
-	err = withBackground(m, func() error { return run(cfg.addr, handler) })
+	err = withBackground(m, func() error { return run(cfg.Addr, handler) })
 	return errors.Join(err, store.Close())
 }
 
@@ -205,52 +183,6 @@ func readIndex(path, contentHash string) (*lore.Index, error) {
 	return idx, errors.Join(err, db.Close())
 }
 
-// check enforces the startup rules of architecture section 14: eval mode
-// only on a loopback address, a provider that exists with a usable URL, and
-// never the fake model in public mode.
-func (c config) check() error {
-	switch c.mode {
-	case "local", modeEval, modePublic:
-	default:
-		return fmt.Errorf("LOREKEEP_MODE %q: want local, eval or public", c.mode)
-	}
-	if err := c.checkProvider(); err != nil {
-		return err
-	}
-	host, _, err := net.SplitHostPort(c.addr)
-	if err != nil {
-		return fmt.Errorf("LOREKEEP_ADDR %q: %w", c.addr, err)
-	}
-	if ip := net.ParseIP(host); c.mode == modeEval && (ip == nil || !ip.IsLoopback()) {
-		return fmt.Errorf("eval mode needs a loopback address, got %q", c.addr)
-	}
-	return nil
-}
-
-func (c config) checkProvider() error {
-	switch c.provider {
-	case providerFake:
-		if c.mode == modePublic {
-			return errors.New("public mode refuses the fake provider")
-		}
-	case providerOllama:
-		if u, err := url.Parse(c.baseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return fmt.Errorf("LOREKEEP_LLM_BASE_URL %q: want an http or https URL", c.baseURL)
-		}
-	default:
-		return fmt.Errorf("provider %q is not available yet: use fake or ollama", c.provider)
-	}
-	return nil
-}
-
-// client is the model the configuration names; check has validated it.
-func (c config) client() llm.Client {
-	if c.provider == providerFake {
-		return llm.NewFake(llm.DefaultFakeScript())
-	}
-	return llm.NewOllama(llm.OllamaConfig{BaseURL: c.baseURL, Model: c.model, NumCtx: ollamaNumCtx})
-}
-
 // listen serves h on addr until an interrupt, then lets running turns finish.
 func listen(addr string, h http.Handler) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -272,6 +204,17 @@ func listen(addr string, h http.Handler) error {
 
 func newServer(h http.Handler) *http.Server {
 	return &http.Server{Handler: h, ReadHeaderTimeout: readHeaderTimeout, ReadTimeout: readTimeout, IdleTimeout: idleTimeout}
+}
+
+// envWith is os.Getenv with LOREKEEP_PROVIDER replaced by provider, the
+// value of a --provider flag, when it is set.
+func envWith(provider string) func(string) string {
+	return func(key string) string {
+		if key == envProvider && provider != "" {
+			return provider
+		}
+		return os.Getenv(key)
+	}
 }
 
 func envOr(key, fallback string) string {

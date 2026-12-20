@@ -17,7 +17,7 @@ import (
 	"lorekeep/internal/llm/llmtest"
 )
 
-var record = flag.Bool("record", false, "rewrite "+recordings+" from what the live server sends")
+var record = flag.Bool("record", false, "rewrite the replay files under testdata from what the live server sends")
 
 // TestOllamaLive runs the contract against the Ollama at
 // LOREKEEP_LLM_BASE_URL (default the local one) with qwen3:8b pulled.
@@ -26,7 +26,7 @@ func TestOllamaLive(t *testing.T) {
 	if base == "" {
 		base = "http://127.0.0.1:11434"
 	}
-	rec := &recorder{seen: map[string]bool{}}
+	rec := newRecorder(recordings, nil)
 	llmtest.Run(t, func(*testing.T) llm.Client {
 		cfg := ollamaConfig(base)
 		cfg.HTTP = &http.Client{Transport: rec}
@@ -50,12 +50,24 @@ func TestOllamaLive(t *testing.T) {
 }
 
 // recorder is a transport that keeps the first exchange for each distinct
-// request body, so the replay in TestContractOllama serves what the real
-// server sent.
+// request body, so the replays in the contract tests serve what the real
+// server sent. keep turns a line of the reply into what is logged, or
+// reports that it is not logged.
 type recorder struct {
+	path string
+	keep func(line []byte) (json.RawMessage, bool)
 	mu   sync.Mutex
 	seen map[string]bool
 	log  []exchange
+}
+
+// newRecorder returns a recorder that writes to path; a nil keep logs every
+// line as it came.
+func newRecorder(path string, keep func([]byte) (json.RawMessage, bool)) *recorder {
+	if keep == nil {
+		keep = func(line []byte) (json.RawMessage, bool) { return line, true }
+	}
+	return &recorder{path: path, keep: keep, seen: map[string]bool{}}
 }
 
 func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -92,7 +104,9 @@ func (r *recorder) setResponse(i int, sent []byte) {
 	defer r.mu.Unlock()
 	lines := bytes.Split(sent, []byte("\n"))
 	for _, line := range lines[:len(lines)-1] {
-		r.log[i].Response = append(r.log[i].Response, json.RawMessage(line))
+		if kept, ok := r.keep(line); ok {
+			r.log[i].Response = append(r.log[i].Response, kept)
+		}
 	}
 }
 
@@ -103,7 +117,7 @@ func (r *recorder) write(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(recordings, append(out, '\n'), 0o600); err != nil {
+	if err := os.WriteFile(r.path, append(out, '\n'), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -676,7 +676,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-038 Armador de contexto con presupuesto
 - [x] T-039 Cognición de fondo
 - [x] T-040 Reflexión
-- [ ] T-041 Adaptador alojado y validación de configuración
+- [x] T-041 Adaptador alojado y validación de configuración
 - [ ] T-042 Interruptores de evaluación en la API
 - [ ] T-043 Brazos de memoria y turnos de relleno
 - [ ] T-044 Ejecutor de sesiones guionadas
@@ -808,12 +808,12 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/llm/openaicompat.go`, `internal/llm/openaicompat_test.go`, `cmd/lorekeep/config.go`, `cmd/lorekeep/config_test.go`
 - **No tocar:** `internal/mind/**`
 - **Interfaces:**
-  - *Produce:* `llm.NewOpenAICompat(cfg OpenAICompatConfig) Client` · `llm.ErrQuota` · `llm.ErrUnavailable` · `config.Load(env func(string) string) (Config, error)`
+  - *Produce:* `llm.NewOpenAICompat(cfg OpenAICompatConfig) *OpenAICompat` (implementa `Client`) · `llm.ErrQuota` · `llm.ErrUnavailable` · `loadConfig(env func(string) string) (Config, error)` en `cmd/lorekeep` (Q-37)
 - **Terminado cuando:**
-  - [ ] Chat compatible en flujo con `response_format` de esquema cuando el modelo lo admite; si no, JSON pedido en el prompt y la fila marcada F0 (ADR-0005).
-  - [ ] Error de cuota → `ErrQuota`; tres 5xx seguidos abren el circuito 60 s → `ErrUnavailable`.
-  - [ ] `llmtest.Run` pasa con respuestas grabadas.
-  - [ ] Configuración de architecture §14 validada al arrancar: valor inválido impide arrancar; `eval` exige dirección de bucle local; `public` rechaza `fake` y exige presupuesto; la clave solo por variable de entorno y nunca en registros.
+  - [x] Chat compatible en flujo con `response_format` de esquema cuando el modelo lo admite; si no, JSON pedido en el prompt y la fila marcada F0 (ADR-0005).
+  - [x] Error de cuota → `ErrQuota`; tres 5xx seguidos abren el circuito 60 s → `ErrUnavailable`.
+  - [x] `llmtest.Run` pasa con respuestas grabadas.
+  - [x] Configuración de architecture §14 validada al arrancar: valor inválido impide arrancar; `eval` exige dirección de bucle local; `public` rechaza `fake` y exige presupuesto; la clave solo por variable de entorno y nunca en registros.
 - **Verify:** `go test ./internal/llm/... ./cmd/lorekeep/... -count=1 -run 'TestContract|TestConfig|TestBreaker'`
 - **Fuera de alcance:** libro de presupuesto (T-067)
 

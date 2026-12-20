@@ -65,8 +65,8 @@ func New(d Deps) http.Handler {
 	return cop.Handler(mux)
 }
 
-// health reports the circuit as closed: no provider tracks failed calls yet
-// (the breaker arrives with T-041).
+// health reports the circuit as closed: the openaicompat adapter keeps one,
+// but it is not reported here until T-067 (Q-37).
 func (s *server) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":   "ok",

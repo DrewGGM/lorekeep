@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -36,20 +37,20 @@ func ollamaConfig(baseURL string) llm.OllamaConfig {
 }
 
 func TestContractOllama(t *testing.T) {
-	srv := httptest.NewServer(replay(t, loadRecordings(t)))
+	srv := httptest.NewServer(replay(t, loadRecordings(t, recordings)))
 	t.Cleanup(srv.Close)
 	llmtest.Run(t, func(*testing.T) llm.Client { return llm.NewOllama(ollamaConfig(srv.URL)) })
 }
 
-func loadRecordings(t *testing.T) []exchange {
+func loadRecordings(t *testing.T, path string) []exchange {
 	t.Helper()
-	raw, err := os.ReadFile(recordings)
+	raw, err := fs.ReadFile(os.DirFS("."), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var log []exchange
 	if err := json.Unmarshal(raw, &log); err != nil {
-		t.Fatalf("%s: %v", recordings, err)
+		t.Fatalf("%s: %v", path, err)
 	}
 	return log
 }

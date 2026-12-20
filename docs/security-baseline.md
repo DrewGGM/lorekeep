@@ -176,7 +176,7 @@ Solo los puntos que aplican a este sistema, con su estado. "Diseñado" significa
 | Validación en la frontera con esquema estricto: tipos, longitudes, enumerados; 400 con detalle | Hecho | `api`, T-007 |
 | Comprobación de token en cada ruta de sesión; denegar por defecto | Hecho | `api`, T-007 |
 | Identificadores aleatorios, no secuenciales | Hecho | `session`, T-003 |
-| Secretos solo por variable de entorno; nunca en código, registros ni paquete del cliente | Diseñado | configuración, T-041 |
+| Secretos solo por variable de entorno; nunca en código, registros ni paquete del cliente | Hecho | configuración, T-041 |
 | Cabeceras de seguridad y política de contenido; HSTS en la demo | Diseñado | `api`, T-071 |
 | CORS con lista explícita; el cliente se sirve desde el mismo origen | Hecho | `api`, T-007 |
 | Peticiones que cambian algo enviadas desde otro sitio, rechazadas con 403 (`Sec-Fetch-Site`, `Origin`) | Hecho | `api`, T-007 |

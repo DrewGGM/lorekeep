@@ -614,13 +614,13 @@ Variables de entorno, validadas al arrancar; un valor inválido impide el arranq
 | `LOREKEEP_PROVIDER` | `fake`, `ollama`, `openaicompat` | `ollama` |
 | `LOREKEEP_MODEL` | Identificador del modelo de conversación | `qwen3:8b` (provisional, Q-16) |
 | `LOREKEEP_EMBED_MODEL` | Identificador del modelo de embeddings | `qwen3-embedding:0.6b` (Q-3) |
-| `LOREKEEP_LLM_BASE_URL` | URL del proveedor | `http://127.0.0.1:11434` |
+| `LOREKEEP_LLM_BASE_URL` | URL del proveedor; con `openaicompat`, hasta la versión de la API (`https://host/v1`) | `http://127.0.0.1:11434`; con `openaicompat`, `http://127.0.0.1:11434/v1` |
 | `LOREKEEP_LLM_API_KEY` | Clave del proveedor alojado | vacío |
 | `LOREKEEP_DATA_DIR` | Carpeta de datos | `./data` |
 | `LOREKEEP_ADDR` | Dirección de escucha | `127.0.0.1:8787` |
 | `LOREKEEP_DAILY_TOKEN_BUDGET` | Tope diario global de tokens (solo `public`) | `1500000` |
 
-El modo `eval` solo arranca si la dirección de escucha es de bucle local. El modo `public` rechaza `LOREKEEP_PROVIDER=fake` y exige presupuesto.
+El modo `eval` solo arranca si la dirección de escucha es de bucle local. El modo `public` rechaza `LOREKEEP_PROVIDER=fake` y exige presupuesto. Con clave, la URL del proveedor es `https` o de bucle local (Q-37).
 
 ## 15. Espina de decisiones
 

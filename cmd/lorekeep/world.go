@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	worldUsage = "usage: lorekeep world validate <dir> [--strict] | world build <dir> [--provider fake|ollama] [--out <file>]"
+	worldUsage = "usage: lorekeep world validate <dir> [--strict] | world build <dir> [--provider fake|ollama|openaicompat] [--out <file>]"
 	strictFlag = "--strict"
 	// characterFiles and variantFiles are the world files besides the lore
 	// that a canary must stay out of: persona cards, with their initial
@@ -75,7 +75,7 @@ func worldValidate(args []string, out io.Writer) error {
 	return err
 }
 
-// worldBuild runs `world build <dir> [--provider fake|ollama] [--out <file>]`:
+// worldBuild runs `world build <dir> [--provider fake|ollama|openaicompat] [--out <file>]`:
 // it embeds the lore of the valid world in dir and writes the world index,
 // by default data/world.db. The index is written beside the old one and
 // only replaces it once complete, so a failed build keeps the last good one.
@@ -84,10 +84,11 @@ func worldBuild(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	e, err := embedder(provider)
+	cfg, err := loadConfig(envWith(provider))
 	if err != nil {
 		return err
 	}
+	e := embedder(cfg)
 	def, entries, err := loadWorld(dir)
 	if err != nil {
 		return err
@@ -106,8 +107,7 @@ func worldBuild(args []string, out io.Writer) error {
 // directory.
 func buildArgs(args []string) (dir, provider, path string, err error) {
 	flags := flag.NewFlagSet("world build", flag.ContinueOnError)
-	p := flags.String("provider", envOr("LOREKEEP_PROVIDER", providerOllama),
-		"embedding provider: fake or ollama; defaults to LOREKEEP_PROVIDER")
+	p := flags.String("provider", "", "model provider whose embeddings to use: fake, ollama or openaicompat; defaults to "+envProvider)
 	o := flags.String("out", filepath.Join(envOr("LOREKEEP_DATA_DIR", "data"), worldIndexFile), "world index to write")
 	if err := flags.Parse(args); err != nil {
 		return "", "", "", err
@@ -132,18 +132,18 @@ func writeIndex(ctx context.Context, path string, entries []lore.Entry, e embed.
 	})
 }
 
-// embedder is the embedding model of provider: the fake one, or the Ollama
-// model LOREKEEP_EMBED_MODEL names at LOREKEEP_LLM_BASE_URL, which serve's
-// rules check.
-func embedder(provider string) (embed.Embedder, error) {
-	cfg := config{provider: provider, baseURL: envOr("LOREKEEP_LLM_BASE_URL", defaultBaseURL)}
-	if err := cfg.checkProvider(); err != nil {
-		return nil, err
+// embedder is the embedding model of c: the fake one, or the Ollama model
+// LOREKEEP_EMBED_MODEL names. The openaicompat provider serves chat only, so
+// its embeddings come from the local Ollama until T-073 settles the demo's
+// (Q-37).
+func embedder(c Config) embed.Embedder {
+	switch c.Provider {
+	case providerFake:
+		return embed.NewFake(fakeEmbedDim)
+	case providerOpenAICompat:
+		return embed.NewOllama(defaultBaseURL, c.EmbedModel)
 	}
-	if provider == providerFake {
-		return embed.NewFake(fakeEmbedDim), nil
-	}
-	return embed.NewOllama(cfg.baseURL, envOr("LOREKEEP_EMBED_MODEL", defaultEmbedModel)), nil
+	return embed.NewOllama(c.BaseURL, c.EmbedModel)
 }
 
 // validateArgs reads `validate <dir> [--strict]`, with the flag before or

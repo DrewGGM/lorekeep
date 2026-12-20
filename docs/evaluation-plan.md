@@ -217,8 +217,8 @@ Solo estas siete comparaciones cuentan como confirmatorias; cualquier otra se pr
 
 | Fila | Modelo | Proveedor | Notas |
 |---|---|---|---|
-| 1 | `qwen3:8b` | Ollama, local | Predeterminado provisional (ADR-0005) |
-| 2 | `qwen3:4b` | Ollama, local | Plan B de R-2 |
+| 1 | `qwen3:8b` | Ollama, local | Primer predeterminado de ADR-0005 |
+| 2 | `qwen3:4b` | Ollama, local | Plan B de R-2; predeterminado provisional desde Q-15 |
 | 3 | Variante pequeña de `gemma4` que quepa en 8 GB | Ollama, local | La variante la decide M1 |
 | 4 | Modelo alojado de comparación | Compatible con el formato de chat más extendido | Si no admite salida restringida, la fila se marca F0 (ADR-0005) |
 

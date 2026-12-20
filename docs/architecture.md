@@ -587,8 +587,8 @@ Local primero, proveedor detrás de un puerto. Decisión: [ADR-0005](adr/ADR-000
 
 | Papel | Candidato | Tamaño de descarga | Licencia | Herramientas | Fuente |
 |---|---|---|---|---|---|
-| Conversación, predeterminado | `qwen3:8b` | 5,2 GB | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/qwen3), [ficha del modelo](https://huggingface.co/Qwen/Qwen3-8B) |
-| Conversación, pequeño | `qwen3:4b` | 2,5 GB | Apache-2.0 (misma familia) | Sí | [Ollama](https://ollama.com/library/qwen3) |
+| Conversación, grande | `qwen3:8b` | 5,2 GB | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/qwen3), [ficha del modelo](https://huggingface.co/Qwen/Qwen3-8B) |
+| Conversación, predeterminado provisional (Q-15) | `qwen3:4b` | 2,5 GB | Apache-2.0 (misma familia) | Sí | [Ollama](https://ollama.com/library/qwen3) |
 | Conversación, alternativa | `gemma4:e4b` o `gemma4:e2b` | 6,6-9,5 GB y 4,6-7,5 GB según variante | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/gemma4), [ficha del modelo](https://huggingface.co/google/gemma-4-e4b-it) |
 | Embeddings | Qwen3-Embedding-0.6B, 1.024 dimensiones | — | Apache-2.0 | — | [ficha de la familia](https://huggingface.co/Qwen/Qwen3-Embedding-8B) |
 | Alojado, comparación | Gemini 3.1 Flash-Lite | — | Comercial | — | [precios](https://aistudio.google.com/docs/pricing) |
@@ -611,7 +611,7 @@ Variables de entorno, validadas al arrancar; un valor inválido impide el arranq
 |---|---|---|
 | `LOREKEEP_MODE` | `local`, `eval`, `public` | `local` |
 | `LOREKEEP_PROVIDER` | `fake`, `ollama`, `openaicompat` | `ollama` |
-| `LOREKEEP_MODEL` | Identificador del modelo de conversación | `qwen3:8b` |
+| `LOREKEEP_MODEL` | Identificador del modelo de conversación | `qwen3:4b` (provisional, Q-15) |
 | `LOREKEEP_EMBED_MODEL` | Identificador del modelo de embeddings | Se fija en M1 |
 | `LOREKEEP_LLM_BASE_URL` | URL del proveedor | `http://127.0.0.1:11434` |
 | `LOREKEEP_LLM_API_KEY` | Clave del proveedor alojado | vacío |

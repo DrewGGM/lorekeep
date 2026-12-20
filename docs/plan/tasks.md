@@ -2,7 +2,7 @@
 artifact: implementation-plan
 blueprint: docs/blueprint.md
 status: ready
-updated: 2026-11-20
+updated: 2026-12-20
 ---
 
 # lorekeep — Plan de implementación
@@ -296,6 +296,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 
 - [x] T-014 Adaptador de Ollama
 - [x] T-015 Banco de decisión
+- [ ] T-075 Rehacer el formato de la decisión
 - [ ] T-016 Correr el banco y fijar el modelo predeterminado
 
 ---
@@ -337,9 +338,25 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Riesgo → mitigación:** prompts del banco poco representativos → las proporciones salen del presupuesto de architecture §6 y se revisan en T-038 contra prompts reales.
 
 ---
+### T-075 · Rehacer el formato de la decisión   size:M  risk:HIGH
+- **Implementa:** FR-19, FR-22 · **Decisión:** ADR-0002 · Q-15
+- **Depende de:** T-015
+- **Leer antes:** docs/open-questions.md Q-15 · docs/adr/ADR-0002-turno-en-dos-fases.md · `eval/results/bench/*.json` (filas con `semantic_valid: false`)
+- **Tocar solo:** `internal/world/catalog.go`, `internal/world/apply_test.go`, `internal/mind/prompts.go`, `internal/mind/turn.go`, `internal/mind/turn_test.go`, `eval/bench/prompts.yaml`, `cmd/lorekeep/benchset.go`, `cmd/lorekeep/benchscore.go`, `cmd/lorekeep/bench_test.go`, `docs/architecture.md` (§11, Formato de la decisión), `internal/llm/fake.go` y `internal/llm/fake_test.go` (solo si el simulado no lee el esquema nuevo), `api/openapi.yaml` (solo si cambia el evento `decision`)
+- **No tocar:** `internal/world/apply.go`, `internal/session/**`
+- **Terminado cuando:**
+  - [ ] El esquema de decisión pide el ánimo antes que las acciones (orden de propiedades estable, no el de las claves ordenadas de `encoding/json`) y ofrece una forma explícita de no actuar que el motor no aplica ni registra como evento.
+  - [ ] Las instrucciones de decisión de `mind` y del banco son el mismo texto, con `PromptVersion` y `version` del banco nuevos.
+  - [ ] `bench_test.go` cubre que no actuar cuenta como válido en una frase sin acción y como inválido en una que pide una.
+  - [ ] El banco completo con `qwen3:4b` acierta al menos la mitad de las frases de cada clase (sin acción, `move_to`, `end_conversation`); las tres cifras van en el commit, declaradas con GPU compartida si lo está.
+- **Verify:** `go test ./... -count=1 && go test -tags=integration ./internal/api/... -count=1`
+- **Fuera de alcance:** fijar el modelo (T-016), la acción `wait` del jugador (T-020)
+- **Riesgo → mitigación:** cambiar el formato sin mejorar la validez → si el banco no alcanza la mitad en alguna clase, se anota en Q-15 y T-016 aplica el plan B de R-2 tal como está escrito.
+
+---
 ### T-016 · Correr el banco y fijar el modelo predeterminado   size:S  risk:HIGH
 - **Implementa:** FR-22 · **Decisión:** ADR-0005 · R-2, A-2, A-4
-- **Depende de:** T-015
+- **Depende de:** T-015, T-075
 - **Leer antes:** docs/prd.md R-2 (plan B en orden) · docs/adr/ADR-0005-inferencia-local-primero.md
 - **Tocar solo:** `eval/results/bench/*.json`, `eval/models.lock.json`, `docs/prd.md` (columna Resultado del experimento), `docs/adr/ADR-0005-inferencia-local-primero.md` (línea de estado), `docs/open-questions.md`
 - **No tocar:** código

@@ -96,7 +96,7 @@ func serve(args []string) error {
 		addr:     envOr("LOREKEEP_ADDR", "127.0.0.1:8787"),
 		dataDir:  envOr("LOREKEEP_DATA_DIR", "data"),
 		provider: *provider,
-		model:    envOr("LOREKEEP_MODEL", "qwen3:8b"),
+		model:    envOr("LOREKEEP_MODEL", "qwen3:4b"),
 		baseURL:  envOr("LOREKEEP_LLM_BASE_URL", "http://127.0.0.1:11434"),
 	}
 	if err := cfg.check(); err != nil {

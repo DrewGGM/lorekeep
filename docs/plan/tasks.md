@@ -386,7 +386,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-023 Flujo de memoria e importancia
 - [x] T-024 Observaciones desde los eventos del turno
 - [x] T-025 Formato completo del mundo y su validador
-- [ ] T-026 Carga y validación del lore
+- [x] T-026 Carga y validación del lore
 - [ ] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
 - [ ] T-028 Contenido: lore del misterio
 - [ ] T-029 Contenido: lore común
@@ -552,9 +552,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `lore.Entry{ID string; Text string; Tags []string; Secret bool; Canary string; KnownBy []string; Reveal string; StubTopic string}` · `lore.LoadEntries(fsys fs.FS) ([]Entry, error)` (expande `residents`) · `lore.Validate(entries []Entry, texts TextSources) []Problem`
 - **Terminado cuando:**
-  - [ ] Pruebas primero, una fila por regla: secreto sin testigo; testigo de menos de 8 caracteres; testigo repetido; testigo que aparece en otra entrada, en una tarjeta de persona, en una memoria inicial o en una variante; entrada sin `known_by`; secreto sin `stub_topic`; `known_by` con personaje desconocido.
-  - [ ] Aviso (error con `--strict`) si hay menos de 80 o más de 120 entradas.
-  - [ ] `world validate` ejecuta las dos validaciones.
+  - [x] Pruebas primero, una fila por regla: secreto sin testigo; testigo de menos de 8 caracteres; testigo repetido; testigo que aparece en otra entrada, en una tarjeta de persona, en una memoria inicial o en una variante; entrada sin `known_by`; secreto sin `stub_topic`; `known_by` con personaje desconocido.
+  - [x] Aviso (error con `--strict`) si hay menos de 80 o más de 120 entradas.
+  - [x] `world validate` ejecuta las dos validaciones.
 - **Verify:** `go test ./internal/lore/... -count=1 -run TestValidate`
 - **Fuera de alcance:** índice con embeddings (T-031)
 

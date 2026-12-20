@@ -178,8 +178,8 @@ type step struct {
 // boundaries, and at each the characters move. The state after a boundary's
 // stretch is the clock run from start to that boundary, which the engine
 // computes the same way every time. The stretch before the first boundary
-// is the action itself; only wait reaches a boundary, and its own event
-// changes nothing, so that stretch ends in start.
+// is the action itself; only wait and the debug clock reach a boundary, and
+// neither changes anything before it, so that stretch ends in start.
 func steps(start, end world.State, events []world.Event) []step {
 	first := slices.IndexFunc(events, func(e world.Event) bool { return e.Type == evBlockStarted })
 	if first < 0 {

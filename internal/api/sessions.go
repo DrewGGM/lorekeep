@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -11,33 +12,55 @@ import (
 	"lorekeep/internal/world"
 )
 
+// createSessionRequest holds the evaluation switches raw: outside eval mode
+// they are ignored whatever they hold (rule 7 of CONTRIBUTING.md).
+type createSessionRequest struct {
+	Arm  json.RawMessage `json:"arm"`
+	Seed json.RawMessage `json:"seed"`
+}
+
+// createSessionResponse echoes the arm and the seed only in eval mode.
 type createSessionResponse struct {
 	SessionID string     `json:"session_id"`
 	Token     string     `json:"token"`
 	State     world.View `json:"state"`
+	Arm       *arm       `json:"arm,omitempty"`
+	Seed      *int64     `json:"seed,omitempty"`
 }
 
 func (s *server) createSession(w http.ResponseWriter, r *http.Request) {
-	// No options yet: any field is unknown and rejected.
-	var req struct{}
+	var req createSessionRequest
 	if !decodeBody(w, r, &req) {
 		return
 	}
+	opts := session.CreateOpts{Mode: s.Mode, WorldHash: s.World.ContentHash}
+	state := world.NewState(s.World)
+	var res createSessionResponse
+	if s.Mode == modeEval {
+		a, seed, field := s.evalSwitches(req)
+		if field != "" {
+			writeError(w, http.StatusBadRequest, codeInvalidRequest, msgInvalidRequest, map[string]any{fieldName: field})
+			return
+		}
+		// evalSwitches checked that the variant exists.
+		state, _ = world.ApplyVariant(s.World, a.Variant)
+		opts.Arm, _ = json.Marshal(a)
+		opts.Seed = seed
+		res.Arm, res.Seed = &a, &seed
+	}
 	ctx := r.Context()
-	sess, token, err := s.Store.Create(ctx, session.CreateOpts{Mode: s.Mode, WorldHash: s.World.ContentHash})
+	sess, token, err := s.Store.Create(ctx, opts)
 	if err != nil {
 		internalError(w, r, err)
 		return
 	}
-	state := world.NewState(s.World)
 	err = sess.Tx(ctx, func(tx *sql.Tx) error { return mind.SaveState(tx, state, nil, "") })
 	if err != nil {
 		internalError(w, r, errors.Join(err, s.Store.Delete(ctx, sess.ID())))
 		return
 	}
-	writeJSON(w, http.StatusCreated, createSessionResponse{
-		SessionID: sess.ID(), Token: token, State: world.Visible(state, world.Player),
-	})
+	res.SessionID, res.Token, res.State = sess.ID(), token, world.Visible(state, world.Player)
+	writeJSON(w, http.StatusCreated, res)
 }
 
 func (s *server) getState(w http.ResponseWriter, r *http.Request, sess *session.Session) {

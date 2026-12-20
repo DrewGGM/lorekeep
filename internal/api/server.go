@@ -55,6 +55,9 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("POST /v1/sessions/{id}/turns", s.withSession(s.createTurn))
 	mux.HandleFunc("GET /v1/sessions/{id}/turns/{turn_id}", s.withSession(s.getTurn))
 	mux.HandleFunc("GET /v1/health", s.health)
+	if d.Mode == modeEval {
+		s.debugRoutes(mux)
+	}
 	mux.HandleFunc("/v1/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, codeRouteNotFound, "No such route.", nil)
 	})

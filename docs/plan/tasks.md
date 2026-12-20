@@ -677,7 +677,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-039 Cognición de fondo
 - [x] T-040 Reflexión
 - [x] T-041 Adaptador alojado y validación de configuración
-- [ ] T-042 Interruptores de evaluación en la API
+- [x] T-042 Interruptores de evaluación en la API
 - [ ] T-043 Brazos de memoria y turnos de relleno
 - [ ] T-044 Ejecutor de sesiones guionadas
 - [ ] T-045 Métricas de memoria y estadística
@@ -825,9 +825,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `api/openapi.yaml`, `internal/api/debug.go`, `internal/api/debug_test.go`, `internal/api/sessions.go`, `internal/api/turns.go`
 - **No tocar:** `internal/mind/**`
 - **Terminado cuando:**
-  - [ ] `POST /sessions` acepta `arm` (`memory`, `boundary`, `action_format`, `variant`) y `seed`; `POST /turns` acepta `eval.filler_reply`. Fuera de `eval` se ignoran y no aparecen en la respuesta.
-  - [ ] `GET /debug/trace`, `GET /debug/memories?character=`, `POST /debug/clock` responden solo en `eval`; en `local` y `public`, 404 idéntico al de ruta inexistente (FF-17).
-- **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run 'TestDebugRoutes|TestArmIgnoredOutsideEval'`
+  - [x] `POST /sessions` acepta `arm` (`memory`, `boundary`, `action_format`, `variant`) y `seed`; `POST /turns` acepta `eval.filler_reply`. Fuera de `eval` se ignoran y no aparecen en la respuesta.
+  - [x] `GET /debug/trace`, `GET /debug/memories?character=`, `POST /debug/clock` responden solo en `eval`; en `local` y `public`, 404 idéntico al de ruta inexistente (FF-17).
+- **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run 'TestDebugRoutes|TestArmIgnoredOutsideEval|TestEvalSwitches'`
 - **Fuera de alcance:** el efecto de cada brazo (T-043, T-051, T-056)
 
 ---
@@ -840,7 +840,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Terminado cuando:**
   - [ ] B0 a B4 cambian solo la sección de memorias del prompt; B5 solo con proveedor `openaicompat`, sin recorte de memorias.
   - [ ] Con `filler_reply`, el turno recorre percepción, observaciones, persistencia, reloj y cola de fondo, sin llamar al modelo: decisión vacía y habla igual al texto dado; la traza lo marca como relleno.
-  - [ ] Variante de estado inicial aplicada al crear la sesión con `world.ApplyVariant`.
+  - [x] Variante de estado inicial aplicada al crear la sesión con `world.ApplyVariant`. Hecho en T-042, que crea la sesión (Q-38).
 - **Verify:** `go test ./internal/mind/... -count=1 -run 'TestMemoryArms|TestFiller'`
 - **Fuera de alcance:** brazos K y F
 

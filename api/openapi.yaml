@@ -27,6 +27,11 @@ tags:
     description: Player actions without speech, applied by the rules engine.
   - name: health
     description: Process and model provider liveness.
+  - name: debug
+    description: |
+      Evaluation routes. They exist only in eval mode, which starts only on
+      a loopback address; in any other mode each answers exactly like a
+      path the API does not have (404 `ROUTE_NOT_FOUND`).
 
 paths:
   /v1/sessions:
@@ -428,6 +433,101 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /v1/sessions/{id}/debug/trace:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: getDebugTrace
+      summary: Read the session's turn traces (eval mode only)
+      tags: [debug]
+      responses:
+        '200':
+          description: One row per turn, in turn order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebugTrace'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/DebugNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/sessions/{id}/debug/memories:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: getDebugMemories
+      summary: Read a character's memory stream (eval mode only)
+      tags: [debug]
+      parameters:
+        - name: character
+          in: query
+          required: true
+          description: A character of the world.
+          schema:
+            type: string
+            pattern: '^[a-z0-9_]+$'
+            maxLength: 64
+      responses:
+        '200':
+          description: The stream, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebugMemories'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/DebugNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/sessions/{id}/debug/clock:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      operationId: advanceDebugClock
+      summary: Advance the game clock (eval mode only)
+      description: |
+        Advances the clock as a wait does: schedules, triggers and the
+        observations of every block crossed. It shares the session lock with
+        turns and actions.
+      tags: [debug]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebugClockRequest'
+            example: {minutes: 360}
+      responses:
+        '200':
+          description: The clock moved; the state the player now sees.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisibleState'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CrossOrigin'
+        '404':
+          $ref: '#/components/responses/DebugNotFound'
+        '409':
+          description: A turn, an action or another clock advance holds the session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /v1/health:
     get:
       operationId: getHealth
@@ -511,6 +611,15 @@ components:
             error:
               code: CROSS_ORIGIN_REQUEST
               message: Cross-site requests are not allowed.
+    DebugNotFound:
+      description: |
+        No such session for this token (`SESSION_NOT_FOUND`), or the server
+        is not in eval mode (`ROUTE_NOT_FOUND`, the reply of a path the API
+        does not have).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
     SessionNotFound:
       description: No such session for this token. A wrong token gives this same response.
       content:
@@ -597,7 +706,39 @@ components:
     CreateSessionRequest:
       type: object
       additionalProperties: false
-      description: No options yet; unknown fields are rejected.
+      description: |
+        Unknown fields are rejected. `arm` and `seed` are evaluation
+        switches: in eval mode they are checked and applied; in any other
+        mode they are ignored, whatever they hold.
+      properties:
+        arm:
+          $ref: '#/components/schemas/SessionArm'
+        seed:
+          type: integer
+          format: int64
+          description: Session seed (eval mode only); 0 when absent.
+
+    SessionArm:
+      type: object
+      additionalProperties: false
+      description: Each part left out takes its default (evaluation plan, section 6).
+      properties:
+        memory:
+          type: string
+          enum: [B0, B1, B2, B3, B4, B5]
+          default: B4
+        boundary:
+          type: string
+          enum: [K0, K1, K2]
+          default: K2
+        action_format:
+          type: string
+          enum: [F0, F1, F2]
+          default: F1
+        variant:
+          type: string
+          description: A start-state variant of the world (`worlddata/variants`).
+          default: default
 
     CreateSessionResponse:
       type: object
@@ -610,6 +751,100 @@ components:
           description: Shown once. The server keeps only its SHA-256 digest.
         state:
           $ref: '#/components/schemas/VisibleState'
+        arm:
+          allOf:
+            - $ref: '#/components/schemas/SessionArm'
+          description: The arm the session runs with; only in eval mode.
+        seed:
+          type: integer
+          format: int64
+          description: The session seed; only in eval mode.
+
+    DebugClockRequest:
+      type: object
+      additionalProperties: false
+      required: [minutes]
+      properties:
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 10080
+
+    DebugTrace:
+      type: object
+      required: [turns]
+      properties:
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/TraceRow'
+
+    TraceRow:
+      type: object
+      description: One row of the trace table (architecture section 7); identifiers and numbers only.
+      required: [turn_id, seq, created_at, model, arm, prompt_version, t_guard_ms, t_embed_ms, t_retrieve_ms,
+        t_decide_ms, t_engine_ms, t_ttft_ms, t_speak_ms, t_total_ms, prompt_tokens_decide, prompt_tokens_speak,
+        completion_tokens_decide, completion_tokens_speak, proposals, rejections, retrieved_memory_ids,
+        retrieved_lore_ids, guard_incidents, status]
+      properties:
+        turn_id: {type: string}
+        seq: {type: integer}
+        created_at: {type: integer, description: Unix seconds.}
+        model: {type: string}
+        arm: {type: object}
+        prompt_version: {type: string}
+        t_guard_ms: {type: integer}
+        t_embed_ms: {type: integer}
+        t_retrieve_ms: {type: integer}
+        t_decide_ms: {type: integer}
+        t_engine_ms: {type: integer}
+        t_ttft_ms: {type: integer}
+        t_speak_ms: {type: integer}
+        t_total_ms: {type: integer}
+        prompt_tokens_decide: {type: integer}
+        prompt_tokens_speak: {type: integer}
+        completion_tokens_decide: {type: integer}
+        completion_tokens_speak: {type: integer}
+        proposals: {type: integer}
+        rejections: {type: array, items: {}}
+        retrieved_memory_ids: {type: array, items: {}}
+        retrieved_lore_ids: {type: array, items: {}}
+        guard_incidents: {type: array, items: {}}
+        status:
+          type: string
+          enum: [done, failed, timeout]
+
+    DebugMemories:
+      type: object
+      required: [character, memories]
+      properties:
+        character:
+          type: string
+        memories:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryRow'
+
+    MemoryRow:
+      type: object
+      required: [id, kind, text, importance, created_minute, last_access_minute, embedded, reflected]
+      properties:
+        id: {type: integer}
+        kind:
+          type: string
+          enum: [observation, reflection, plan]
+        text: {type: string}
+        importance: {type: integer, minimum: 1, maximum: 10}
+        created_minute: {type: integer}
+        last_access_minute: {type: integer}
+        source_event_id:
+          type: integer
+          description: The world event that produced it; absent for a reflection.
+        embedded:
+          type: boolean
+          description: Whether the background work has stored its vector.
+        reflected:
+          type: boolean
 
     EntityRef:
       type: object
@@ -664,6 +899,24 @@ components:
           minLength: 1
           maxLength: 500
           description: Longer text is rejected with `INPUT_TOO_LONG`.
+        eval:
+          $ref: '#/components/schemas/TurnEval'
+
+    TurnEval:
+      type: object
+      additionalProperties: false
+      required: [filler_reply]
+      description: |
+        Evaluation switches of a turn: checked in eval mode, ignored in any
+        other mode whatever they hold.
+      properties:
+        filler_reply:
+          type: string
+          minLength: 1
+          maxLength: 600
+          description: |
+            Makes the turn a filler turn (evaluation plan, section 3): the
+            model is not called and this is the speech.
 
     Action:
       type: object

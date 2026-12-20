@@ -106,6 +106,12 @@ var (
 // turnTimeout; zero keeps the 12 s of FR-24.
 func newTurnHarnessWith(t *testing.T, client llm.Client, turnTimeout time.Duration) (*harness, *recorder, *world.Definition) {
 	t.Helper()
+	return newTurnHarnessIn(t, "local", client, turnTimeout)
+}
+
+// newTurnHarnessIn is newTurnHarnessWith for a server in mode.
+func newTurnHarnessIn(t *testing.T, mode string, client llm.Client, turnTimeout time.Duration) (*harness, *recorder, *world.Definition) {
+	t.Helper()
 	def, err := world.Load(os.DirFS("../../worlddata"))
 	if err != nil {
 		t.Fatalf("world.Load: %v", err)
@@ -117,7 +123,7 @@ func newTurnHarnessWith(t *testing.T, client llm.Client, turnTimeout time.Durati
 	}
 	rec := &recorder{Client: client}
 	srv := httptest.NewServer(api.New(api.Deps{
-		Store: store, World: def, Mode: "local", Provider: "fake",
+		Store: store, World: def, Mode: mode, Provider: "fake",
 		Mind: mind.New(mind.Deps{
 			World: def, Lore: noLore, Embedder: noLoreEmbedder, LLM: rec, TraceDB: store.AppDB(), Sessions: store,
 			TurnTimeout: turnTimeout,

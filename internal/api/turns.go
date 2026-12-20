@@ -34,10 +34,12 @@ var (
 	characterIDPattern = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 )
 
+// turnRequest holds the evaluation switches raw, like createSessionRequest.
 type turnRequest struct {
-	TurnID      string `json:"turn_id"`
-	CharacterID string `json:"character_id"`
-	Text        string `json:"text"`
+	TurnID      string          `json:"turn_id"`
+	CharacterID string          `json:"character_id"`
+	Text        string          `json:"text"`
+	Eval        json.RawMessage `json:"eval"`
 }
 
 // createTurn streams the turn as server-sent events. The stream starts with
@@ -47,7 +49,7 @@ type turnRequest struct {
 // JSON, with another body TURN_ID_CONFLICT (architecture section 12).
 func (s *server) createTurn(w http.ResponseWriter, r *http.Request, sess *session.Session) {
 	var req turnRequest
-	if !decodeBody(w, r, &req) || !validTurn(w, req) {
+	if !decodeBody(w, r, &req) || !validTurn(w, req) || !s.validTurnEval(w, req) {
 		return
 	}
 	// A turn reads the state when it starts and writes it back whole, so a
@@ -77,9 +79,13 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request, sess *sessio
 }
 
 // sessionBusy answers a request that found the session lock taken. A turn is
-// named by its turn_id; an action holds the lock under a name that is no
-// turn, so it is not given.
+// named by its turn_id; an action and the debug clock hold the lock under a
+// name that is no turn, so it is not given.
 func sessionBusy(w http.ResponseWriter, busy session.TurnInProgressError) {
+	if busy.Running == clockLock {
+		writeError(w, http.StatusConflict, codeTurnInProgress, "The clock is being advanced for this session.", nil)
+		return
+	}
 	if strings.HasPrefix(busy.Running, actionPrefix) {
 		writeError(w, http.StatusConflict, codeTurnInProgress, "An action is being applied for this session.", nil)
 		return

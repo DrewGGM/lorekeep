@@ -82,7 +82,7 @@ func takeableItems(s State, actor EntityID) []string {
 }
 
 // othersHere lists the entities other than actor in actor's place, the
-// player included, for give_item.
+// player included: the recipients of give_item and share_fact.
 func othersHere(s State, actor EntityID) []string {
 	var ids []string
 	for id, p := range s.Positions {

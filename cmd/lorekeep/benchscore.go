@@ -149,7 +149,11 @@ func readDecision(schema json.RawMessage, text string) (decision, bool, error) {
 		return decision{}, false, fmt.Errorf("bench: decision schema has a keyword the bench does not check: %w", err)
 	}
 	var doc any
-	if json.Unmarshal([]byte(text), &doc) != nil || !sch.accepts(doc) {
+	// Numbers stay json.Number, so 10.0 is not taken for the integer 10:
+	// mind would refuse it.
+	numbers := json.NewDecoder(strings.NewReader(text))
+	numbers.UseNumber()
+	if !json.Valid([]byte(text)) || numbers.Decode(&doc) != nil || !sch.accepts(doc) {
 		return decision{}, false, nil
 	}
 	var d decision
@@ -193,6 +197,8 @@ type jsonSchema struct {
 	AnyOf                []*jsonSchema          `json:"anyOf"`
 	MinItems             *int                   `json:"minItems"`
 	MaxItems             *int                   `json:"maxItems"`
+	Minimum              *float64               `json:"minimum"`
+	Maximum              *float64               `json:"maximum"`
 }
 
 func (s *jsonSchema) accepts(v any) bool {
@@ -212,8 +218,20 @@ func (s *jsonSchema) accepts(v any) bool {
 	case "string":
 		_, ok := v.(string)
 		return ok
+	case "integer":
+		return s.acceptsInteger(v)
 	}
 	return false
+}
+
+func (s *jsonSchema) acceptsInteger(v any) bool {
+	num, ok := v.(json.Number)
+	if !ok {
+		return false
+	}
+	i, err := num.Int64()
+	n := float64(i)
+	return err == nil && (s.Minimum == nil || n >= *s.Minimum) && (s.Maximum == nil || n <= *s.Maximum)
 }
 
 func (s *jsonSchema) acceptsObject(obj map[string]any) bool {

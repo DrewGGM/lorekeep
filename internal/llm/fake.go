@@ -228,6 +228,9 @@ func (s *schema) proposal(tag []string) map[string]any {
 }
 
 func argValue(field *schema, arg string) any {
+	if field != nil && len(field.AnyOf) > 0 {
+		field = field.AnyOf[0]
+	}
 	if field != nil && field.Type == "integer" {
 		if n, err := strconv.Atoi(arg); err == nil {
 			return n

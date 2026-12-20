@@ -171,5 +171,16 @@ func (c *benchContext) state() world.State {
 	places[here] = p
 	actor := world.EntityID(c.ID)
 	def := &world.Definition{Places: places, Characters: map[world.EntityID]world.Character{actor: {ID: actor}}}
-	return world.State{World: def, Positions: map[world.EntityID]world.PlaceID{actor: here, world.Player: here}}
+	// judge applies the proposals to this state, so every map Apply copies
+	// must exist.
+	s := world.State{
+		World:     def,
+		Positions: map[world.EntityID]world.PlaceID{actor: here, world.Player: here},
+		Holders:   map[world.ItemID]world.Holder{},
+		Flags:     map[string]string{},
+		Trust:     map[world.Edge]int{},
+		Knows:     map[world.EntityID]map[world.LoreID]bool{},
+		Plans:     map[world.EntityID][]world.PlanBlock{},
+	}
+	return s.BeginTurn("bench", []world.EntityID{world.Player, actor})
 }

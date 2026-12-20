@@ -19,7 +19,13 @@ type argSpec struct {
 	// options lists the identifiers valid for actor in s; an empty list
 	// leaves the action out of the schema for that actor.
 	options func(s State, actor EntityID) []string
+	// bounds, set instead of options, makes the argument an integer in
+	// one of the ranges.
+	bounds func(s State, actor EntityID) []intRange
 }
+
+// intRange is the integers from lo to hi, both included.
+type intRange struct{ lo, hi int }
 
 // actionSpec is one entry of the catalog.
 type actionSpec struct {
@@ -60,6 +66,30 @@ var catalog = []actionSpec{
 		args:   []argSpec{{name: "item_id", options: takeableItems}},
 		apply:  applyTakeItem,
 	},
+	{
+		typ:    actAdjustTrust,
+		actors: byCharacter,
+		args:   []argSpec{{name: "target_id", options: turnParticipants}, {name: "delta", bounds: trustStep}},
+		apply:  applyAdjustTrust,
+	},
+	{
+		typ:    actShareFact,
+		actors: byCharacter,
+		args:   []argSpec{{name: "lore_id", options: revealableLore}, {name: "to", options: othersHere}},
+		apply:  applyShareFact,
+	},
+	{
+		typ:    actCommitTo,
+		actors: byCharacter,
+		args:   []argSpec{{name: "place_id", options: allPlaces}, {name: "block", bounds: futureBlocks}},
+		apply:  applyCommitTo,
+	},
+	{
+		typ:    actWait,
+		actors: byPlayer,
+		args:   []argSpec{{name: "blocks", bounds: waitBlocks}},
+		apply:  applyWait,
+	},
 }
 
 // moods colour the speech phase only; the engine never reads them.
@@ -88,7 +118,7 @@ func (a actorSet) allows(actor EntityID) bool {
 
 // DecisionSchema returns the JSON schema the model's decision must satisfy
 // when actor decides in s: up to two actions of the types actor may perform,
-// with each argument limited to the identifiers valid this turn, and a mood.
+// with each argument limited to the values valid this turn, and a mood.
 func DecisionSchema(s State, actor EntityID) json.RawMessage {
 	return decisionSchema(catalog, s, actor)
 }
@@ -137,11 +167,11 @@ func (spec actionSpec) branch(s State, actor EntityID) (object, bool) {
 	props := object{keyType: stringEnum([]string{string(spec.typ)})}
 	required := []string{keyType}
 	for _, arg := range spec.args {
-		ids := arg.options(s, actor)
-		if len(ids) == 0 {
+		field, ok := arg.schema(s, actor)
+		if !ok {
 			return nil, false
 		}
-		props[arg.name] = stringEnum(ids)
+		props[arg.name] = field
 		required = append(required, arg.name)
 	}
 	return object{
@@ -150,6 +180,23 @@ func (spec actionSpec) branch(s State, actor EntityID) (object, bool) {
 		"required":             required,
 		"properties":           props,
 	}, true
+}
+
+// schema is the argument's schema for actor in s, or false when the
+// argument has no valid value.
+func (arg argSpec) schema(s State, actor EntityID) (object, bool) {
+	if arg.bounds != nil {
+		var ranges []any
+		for _, r := range arg.bounds(s, actor) {
+			ranges = append(ranges, object{keyType: "integer", "minimum": r.lo, "maximum": r.hi})
+		}
+		if len(ranges) == 1 {
+			return ranges[0].(object), true
+		}
+		return object{"anyOf": ranges}, len(ranges) > 0
+	}
+	ids := arg.options(s, actor)
+	return stringEnum(ids), len(ids) > 0
 }
 
 func adjacentPlaces(s State, actor EntityID) []string {

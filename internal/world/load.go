@@ -59,7 +59,7 @@ func Load(fsys fs.FS) (*Definition, error) {
 
 // NewState returns the state a new session starts from.
 func NewState(def *Definition) State {
-	return State{
+	s := State{
 		World:     def,
 		Minute:    def.Start.Minute,
 		Positions: maps.Clone(def.Start.Positions),
@@ -69,6 +69,15 @@ func NewState(def *Definition) State {
 		Knows:     map[EntityID]map[LoreID]bool{},
 		Plans:     map[EntityID][]PlanBlock{},
 	}
+	for id, knowers := range def.KnownBy {
+		for _, who := range knowers {
+			if s.Knows[who] == nil {
+				s.Knows[who] = map[LoreID]bool{}
+			}
+			s.Knows[who][id] = true
+		}
+	}
+	return s
 }
 
 type loader struct {

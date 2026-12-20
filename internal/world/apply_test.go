@@ -253,10 +253,30 @@ type schemaDoc struct {
 }
 
 type schemaBranch struct {
-	Required   []string `json:"required"`
-	Properties map[string]struct {
-		Enum []string `json:"enum"`
-	} `json:"properties"`
+	Required   []string               `json:"required"`
+	Properties map[string]schemaField `json:"properties"`
+}
+
+type schemaField struct {
+	Enum    []string      `json:"enum"`
+	Minimum *int          `json:"minimum"`
+	Maximum *int          `json:"maximum"`
+	AnyOf   []schemaField `json:"anyOf"`
+}
+
+// ranges lists the integer ranges a field allows, one per anyOf branch.
+func (f schemaField) ranges() [][2]int {
+	if len(f.AnyOf) == 0 {
+		if f.Minimum == nil || f.Maximum == nil {
+			return nil
+		}
+		return [][2]int{{*f.Minimum, *f.Maximum}}
+	}
+	var out [][2]int
+	for _, b := range f.AnyOf {
+		out = append(out, b.ranges()...)
+	}
+	return out
 }
 
 func parseSchema(t *testing.T, raw json.RawMessage) schemaDoc {
@@ -295,8 +315,11 @@ func TestDecisionSchemaLimits(t *testing.T) {
 
 func TestDecisionSchemaOffersActorActions(t *testing.T) {
 	got := branches(parseSchema(t, DecisionSchema(fixture(), "maren")))
-	if len(got) != 4 {
-		t.Errorf("action types = %v, want move_to, end_conversation, give_item and take_item", slices.Collect(maps.Keys(got)))
+	// maren has no turn open, so adjust_trust has no target; wait is the
+	// player's.
+	want := []string{"commit_to", "end_conversation", "give_item", "move_to", "share_fact", "take_item"}
+	if types := slices.Sorted(maps.Keys(got)); !slices.Equal(types, want) {
+		t.Errorf("action types = %v, want %v", types, want)
 	}
 	move, ok := got["move_to"]
 	if !ok {

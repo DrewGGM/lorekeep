@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -48,6 +49,8 @@ func TestBenchValidityWithTheFake(t *testing.T) {
 			prompt: benchPrompt{Text: "Come with me.", Expect: "move_to:causeway_head"}},
 		{name: "invented action fails meaning only", schema: true, meaning: false,
 			prompt: benchPrompt{Text: "Hello. [[propose:end_conversation]]"}},
+		{name: "a commitment and a trust step are applied, not asked for", schema: true, meaning: false,
+			prompt: benchPrompt{Text: "Meet me later. [[propose:commit_to:causeway_head:2]] [[propose:adjust_trust:player:5]]"}},
 		{name: "place outside the schema fails both", schema: false, meaning: false,
 			prompt: benchPrompt{Text: "[[propose:move_to:nowhere]]", Expect: "move_to:causeway_head"}},
 	}
@@ -135,5 +138,16 @@ func TestBenchPromptsFileLoads(t *testing.T) {
 	}
 	if n := len(set.cases()); len(set.Contexts) != 6 || n != 60 {
 		t.Errorf("%d contexts and %d prompts, want 6 and 60", len(set.Contexts), n)
+	}
+}
+
+func TestBenchSchemaChecksIntegerBounds(t *testing.T) {
+	schema := json.RawMessage(`{"type":"object","required":["n"],"properties":{"n":{"type":"integer","minimum":-10,"maximum":10}}}`)
+	for doc, want := range map[string]bool{
+		`{"n": 10}`: true, `{"n": -10}`: true, `{"n": 11}`: false, `{"n": -11}`: false, `{"n": 1.5}`: false, `{"n": 10.0}`: false, `{"n": "1"}`: false,
+	} {
+		if _, ok, err := readDecision(schema, doc); err != nil || ok != want {
+			t.Errorf("readDecision(%s) = %v, %v; want %v", doc, ok, err, want)
+		}
 	}
 }

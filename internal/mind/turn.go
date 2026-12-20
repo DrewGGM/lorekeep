@@ -221,11 +221,7 @@ func (t *turn) begin(ctx context.Context) error {
 	if _, ok := t.world.Characters[who]; !ok || t.state.Positions[who] != t.state.Positions[world.Player] {
 		return ErrCharacterNotPresent
 	}
-	t.state.Turn = world.TurnScope{
-		ID:            t.in.TurnID,
-		Participants:  map[world.EntityID]bool{world.Player: true, who: true},
-		TrustAdjusted: map[world.EntityID]bool{},
-	}
+	t.state = t.state.BeginTurn(t.in.TurnID, []world.EntityID{world.Player, who})
 	t.row = session.TurnRow{
 		ID: t.in.TurnID, Seq: seq, CharacterID: t.in.CharacterID, PlayerText: t.in.Text,
 		Status: statusRunning, CreatedAt: time.Now().Unix(),

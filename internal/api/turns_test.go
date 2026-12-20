@@ -195,7 +195,7 @@ func TestTurnStreamsDecisionThenSpeechStateAndDone(t *testing.T) {
 	if len(calls) != 4 {
 		t.Fatalf("model calls = %d, want 4", len(calls))
 	}
-	assertTurnCalls(t, calls[2], calls[3], world.DecisionSchema(world.NewState(def), "maren"))
+	assertTurnCalls(t, calls[2], calls[3], world.DecisionSchema(world.NewState(def).BeginTurn(turnA, []world.EntityID{world.Player, "maren"}), "maren"))
 
 	row, eventTypes := h.storedTurn(c, turnA)
 	if speech := speechOf(events); row.Seq != 2 || row.Status != "done" || row.Speech != speech {

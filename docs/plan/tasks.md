@@ -380,7 +380,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-017 Idempotencia y turno en curso
 - [x] T-018 Entregar y tomar objetos
 - [x] T-019 Gramática de reglas, acceso y disparadores
-- [ ] T-020 Confianza, compartir lore, compromisos y esperar
+- [x] T-020 Confianza, compartir lore, compromisos y esperar
 - [ ] T-021 Prueba de propiedades de los invariantes
 - [ ] T-022 Reloj, bloques de marea, horarios y percepción
 - [ ] T-023 Flujo de memoria e importancia
@@ -455,10 +455,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `(State) BeginTurn(turnID string, participants []EntityID) State` · `AttachLore(def *Definition, refs []LoreRef) error` · `LoreRef{ID LoreID; KnownBy []EntityID; Reveal string}` · `CanReveal(s State, actor EntityID, id LoreID) bool`
 - **Terminado cuando:**
-  - [ ] `adjust_trust`: magnitud 1 a 10, destinatario participante del turno, uno por destinatario y turno (`LIMIT_EXCEEDED`), resultado acotado a [−100, 100] (FR-18). Filas en el límite: 10 y 11, −100 y −101.
-  - [ ] `share_fact`: exige arista `knows`, condición de revelación cumplida con `self` = actor, destinatario presente; añade `knows` al destinatario y emite `fact_shared`.
-  - [ ] `commit_to`: lugar existente, bloque futuro dentro de 24 h de juego, sin compromiso previo en ese bloque; añade bloque de plan con origen `commitment`.
-  - [ ] `wait` solo para el jugador, 1 o 2 bloques; deja la petición de avance para `Tick` (T-022).
+  - [x] `adjust_trust`: magnitud 1 a 10, destinatario participante del turno, uno por destinatario y turno (`LIMIT_EXCEEDED`), resultado acotado a [−100, 100] (FR-18). Filas en el límite: 10 y 11, −100 y −101.
+  - [x] `share_fact`: exige arista `knows`, condición de revelación cumplida con `self` = actor, destinatario presente; añade `knows` al destinatario y emite `fact_shared`.
+  - [x] `commit_to`: lugar existente, bloque futuro dentro de 24 h de juego, sin compromiso previo en ese bloque; añade bloque de plan con origen `commitment`.
+  - [x] `wait` solo para el jugador, 1 o 2 bloques; deja la petición de avance para `Tick` (T-022).
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestAdjustTrust|TestShareFact|TestCommitTo|TestWait'`
 - **Fuera de alcance:** diario (T-052), replanificación al alba (T-061)
 

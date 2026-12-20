@@ -25,8 +25,12 @@ type Definition struct {
 	Characters map[EntityID]Character
 	Items      map[ItemID]Item
 	Lore       map[LoreID]bool
-	Rules      Rules
-	Start      Start
+	// Reveal and KnownBy come from AttachLore: the condition under which a
+	// knower may share an entry, and who knows it when a session starts.
+	Reveal  map[LoreID]Predicate
+	KnownBy map[LoreID][]EntityID
+	Rules   Rules
+	Start   Start
 	// ContentHash identifies the exact world files a session or a result
 	// was produced with.
 	ContentHash string

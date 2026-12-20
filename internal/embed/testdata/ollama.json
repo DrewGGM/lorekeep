@@ -1,0 +1,18 @@
+[
+  {
+    "request": {
+      "model": "qwen3-embedding:0.6b",
+      "input": [
+        "The Tongue is a causeway of laid stone.",
+        "Odran cooks at the Galley."
+      ]
+    },
+    "response": {
+      "model": "qwen3-embedding:0.6b",
+      "embeddings": [
+        [0.5, -0.5, 0.5, 0.5],
+        [0.1, 0.7, -0.7, 0.1]
+      ]
+    }
+  }
+]

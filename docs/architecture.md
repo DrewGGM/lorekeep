@@ -590,7 +590,7 @@ Local primero, proveedor detrás de un puerto. Decisión: [ADR-0005](adr/ADR-000
 | Conversación, predeterminado provisional (Q-16) | `qwen3:8b` | 5,2 GB | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/qwen3), [ficha del modelo](https://huggingface.co/Qwen/Qwen3-8B) |
 | Conversación, pequeño | `qwen3:4b` | 2,5 GB | Apache-2.0 (misma familia) | Sí | [Ollama](https://ollama.com/library/qwen3) |
 | Conversación, alternativa | `gemma4:e4b` o `gemma4:e2b` | 6,6-9,5 GB y 4,6-7,5 GB según variante | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/gemma4), [ficha del modelo](https://huggingface.co/google/gemma-4-e4b-it) |
-| Embeddings | Qwen3-Embedding-0.6B, 1.024 dimensiones | — | Apache-2.0 | — | [ficha de la familia](https://huggingface.co/Qwen/Qwen3-Embedding-8B) |
+| Embeddings | `qwen3-embedding:0.6b` (Qwen3-Embedding-0.6B), hasta 1.024 dimensiones | 639 MB | Apache-2.0 | — | [Ollama](https://ollama.com/library/qwen3-embedding), [ficha del modelo](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) |
 | Alojado, comparación | Gemini 3.1 Flash-Lite | — | Comercial | — | [precios](https://aistudio.google.com/docs/pricing) |
 | Alojado, alternativa | `qwen3-30b-a3b-fp8` en Workers AI | — | Comercial sobre pesos abiertos | — | [precios](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 
@@ -599,7 +599,7 @@ Notas sobre lo verificado y lo que no:
 - Los tamaños y la etiqueta de herramientas salen de las páginas de Ollama; las licencias, de las fichas en Hugging Face. La página de Ollama de `gemma4` da rangos de tamaño por variante, no una cifra, así que si `e4b` cabe en 8 GB con contexto de 4.096 es una pregunta para M1.
 - Qwen3 permite desactivar el razonamiento previo con un interruptor en el prompt ([ficha](https://huggingface.co/Qwen/Qwen3-8B)); se desactiva en las dos fases por latencia.
 - La salida restringida por esquema está documentada para la API de chat de Ollama y para su extremo compatible mediante `response_format` ([documentación](https://docs.ollama.com/capabilities/structured-outputs)). La misma página advierte que la nube de Ollama no la admite; aquí solo se usa en local.
-- Que el modelo de embeddings esté publicado en la biblioteca de Ollama con esa etiqueta no lo verifiqué; si no lo está, el plan B es otro modelo de embeddings abierto disponible allí, y la dimensión pasa a ser un parámetro de construcción del índice.
+- El modelo de embeddings está en la biblioteca de Ollama como `qwen3-embedding:0.6b` (639 MB), comprobado en su página en T-030 (Q-3); la dimensión la lee el adaptador de la respuesta del modelo y queda como parámetro de construcción del índice.
 - Costo alojado estimado por turno (4.400 tokens de entrada entre las dos llamadas, 160 de salida), calculado por mí con los precios publicados: Gemini 3.1 Flash-Lite a 0,25 y 1,50 USD por millón da unos 0,0013 USD; `qwen3-30b-a3b-fp8` a 0,051 y 0,335 USD por millón da unos 0,0003 USD. La cognición de fondo añade hasta un 30 %. Workers AI incluye 10.000 neuronas gratis al día; a 0,011 USD por 1.000 neuronas, un turno son unas 25 neuronas, es decir, unos 400 turnos diarios dentro de la capa gratuita (cálculo propio).
 - La página de precios de Gemini anuncia redirecciones de modelos el 1 de diciembre de 2026: un identificador fijado hoy puede caducar antes de M6. Por eso el identificador del modelo es configuración y queda escrito en cada archivo de resultados.
 

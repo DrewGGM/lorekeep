@@ -611,10 +611,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `type Embedder interface{ Embed(ctx context.Context, texts []string) ([][]float32, error); Dim() int; Model() string }` · `embed.NewFake(dim int) Embedder` (determinista a partir del texto) · `embed.NewOllama(baseURL, model string) Embedder` · `embed.TopK(q []float32, vecs [][]float32, k int) []Hit` · `embed.Encode(v []float32) []byte` · `embed.Decode(b []byte) ([]float32, error)`
 - **Terminado cuando:**
-  - [ ] Propiedades: ida y vuelta del códec; `TopK` coincide con ordenar todo por coseno.
+  - [x] Propiedades: ida y vuelta del códec; `TopK` coincide con ordenar todo por coseno.
   - [ ] Adaptador de Ollama probado con respuestas grabadas; dimensión leída del modelo.
-  - [ ] `TestTopKLatencyBudget` (etiqueta `perf`): 50.000 vectores de 1.024 dimensiones, p95 ≤ 30 ms.
-  - [ ] Modelo de embeddings elegido y su etiqueta verificada en Ollama; si no existe la de architecture §13, plan B anotado en `open-questions.md` (Q-3).
+  - [x] `TestTopKLatencyBudget` (etiqueta `perf`): 50.000 vectores de 1.024 dimensiones, p95 ≤ 30 ms.
+  - [x] Modelo de embeddings elegido y su etiqueta verificada en Ollama; si no existe la de architecture §13, plan B anotado en `open-questions.md` (Q-3).
 - **Verify:** `go test ./internal/embed/... -count=1 && go test -tags=perf ./internal/embed/... -count=1 -run TestTopKLatencyBudget`
 - **Fuera de alcance:** embeddings alojados (T-073)
 

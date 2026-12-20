@@ -85,20 +85,23 @@ func TestCommitToReplacesTheScheduledBlock(t *testing.T) {
 	s := fixture()
 	evening := PlanBlock{Day: 1, StartMinute: 1080, EndMinute: 1440, Place: "relay_hall", Source: "schedule"}
 	night := PlanBlock{Day: 2, StartMinute: 0, EndMinute: 360, Place: "relay_hall", Source: "schedule"}
+	// Same day and same start as the commitment, but not both: they stay.
+	noon := PlanBlock{Day: 1, StartMinute: 720, EndMinute: 1080, Place: "relay_hall", Source: "schedule"}
+	nextEvening := PlanBlock{Day: 2, StartMinute: 1080, EndMinute: 1440, Place: "relay_hall", Source: "schedule"}
 	// The plan has spare capacity, so an append that reused the input's
 	// array would show in backing.
-	var backing [4]PlanBlock
-	backing[0], backing[1] = evening, night
-	s.Plans["maren"] = backing[:2]
+	var backing [6]PlanBlock
+	backing[0], backing[1], backing[2], backing[3] = evening, night, noon, nextEvening
+	s.Plans["maren"] = backing[:4]
 	got, _, rej := Apply(s, Action{Type: "commit_to", Actor: "maren", Place: "saltpans", Block: 3})
 	if rej != nil {
 		t.Fatalf("a scheduled block refused a commitment: %+v", *rej)
 	}
-	want := []PlanBlock{night, {Day: 1, StartMinute: 1080, EndMinute: 1440, Place: "saltpans", Source: "commitment"}}
+	want := []PlanBlock{night, noon, nextEvening, {Day: 1, StartMinute: 1080, EndMinute: 1440, Place: "saltpans", Source: "commitment"}}
 	if !reflect.DeepEqual(got.Plans["maren"], want) {
 		t.Errorf("plans = %+v, want %+v", got.Plans["maren"], want)
 	}
-	if backing != [4]PlanBlock{evening, night} {
+	if backing != [6]PlanBlock{evening, night, noon, nextEvening} {
 		t.Errorf("Apply wrote to the input plan: %+v", backing)
 	}
 }

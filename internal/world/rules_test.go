@@ -83,6 +83,8 @@ func TestPredicateEval(t *testing.T) {
 		{src: "trust(self, player) == 10", b: maren, want: true},
 		{src: "trust(recipient, actor) != 0", b: maren, want: false},
 		{src: "trust(maren, nell) <= 0", b: maren, want: true},
+		{src: "trust(self, player) < 11", b: maren, want: true},
+		{src: "trust(self, player) < 10", b: maren, want: false},
 		{src: "trust(recipient, player) < 5", b: Bindings{}, want: false},
 		{src: "flag(bell_rung)", b: maren, want: true},
 		{src: "flag(truth_told)", b: maren, want: false},

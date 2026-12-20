@@ -175,3 +175,23 @@ func TestSaveStateStoresEventsWithTurnID(t *testing.T) {
 		t.Errorf("events = %+v, want %+v", got, want)
 	}
 }
+
+// The kin and role bonds of the world reach the edge table, where the
+// graph reads them, although world.State does not hold them.
+func TestSaveStateWritesTheBonds(t *testing.T) {
+	sess := newSession(t)
+	if err := save(t, sess, world.NewState(worlddata(t)), nil); err != nil {
+		t.Fatalf("SaveState: %v", err)
+	}
+	var kin, roles int
+	var label string
+	err := sess.Tx(context.Background(), func(tx *sql.Tx) error {
+		if err := tx.QueryRow(`SELECT label FROM edge WHERE src = 'maren' AND dst = 'tobren' AND type = 'kin'`).Scan(&label); err != nil {
+			return err
+		}
+		return tx.QueryRow(`SELECT count(*) FILTER (WHERE type = 'kin'), count(*) FILTER (WHERE type = 'role') FROM edge`).Scan(&kin, &roles)
+	})
+	if err != nil || label != "brother-in-law" || kin != 2 || roles != 6 {
+		t.Errorf("kin maren -> tobren %q, %d kin and %d role edges, %v; want brother-in-law, 2 and 6", label, kin, roles, err)
+	}
+}

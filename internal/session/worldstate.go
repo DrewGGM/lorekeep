@@ -38,11 +38,12 @@ type FlagRow struct {
 	Value string
 }
 
-// EdgeRow is a typed relation. For knows edges Dst is a lore identifier.
+// EdgeRow is a typed relation. For knows edges Dst is a lore identifier;
+// Label is set on kin and role edges only.
 type EdgeRow struct {
-	Src, Dst, Type string
-	Weight         int
-	SinceMinute    int
+	Src, Dst, Type, Label string
+	Weight                int
+	SinceMinute           int
 }
 
 // PlanRow is one block of a character's day.
@@ -98,9 +99,9 @@ func SaveWorld(tx *sql.Tx, rows WorldRows) error {
 		{`INSERT INTO flag (key, value) VALUES (?, ?)
 			ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
 			argsOf(rows.Flags, func(r FlagRow) []any { return []any{r.Key, r.Value} })},
-		{`INSERT INTO edge (src, dst, type, weight, since_minute) VALUES (?, ?, ?, ?, ?)
-			ON CONFLICT (src, dst, type) DO UPDATE SET weight = excluded.weight`,
-			argsOf(rows.Edges, func(r EdgeRow) []any { return []any{r.Src, r.Dst, r.Type, r.Weight, r.SinceMinute} })},
+		{`INSERT INTO edge (src, dst, type, label, weight, since_minute) VALUES (?, ?, ?, ?, ?, ?)
+			ON CONFLICT (src, dst, type) DO UPDATE SET weight = excluded.weight, label = excluded.label`,
+			argsOf(rows.Edges, func(r EdgeRow) []any { return []any{r.Src, r.Dst, r.Type, r.Label, r.Weight, r.SinceMinute} })},
 		{`DELETE FROM plan_block`, [][]any{{}}},
 		{`INSERT INTO plan_block (character_id, day, start_minute, end_minute, place_id, activity, source)
 			VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -130,8 +131,8 @@ func LoadWorld(tx *sql.Tx) (WorldRows, error) {
 		func(r *ItemRow) []any { return []any{&r.ID, &r.HolderKind, &r.HolderID} })
 	rows.Flags, flagErr = queryRows(tx, `SELECT key, value FROM flag ORDER BY key`,
 		func(r *FlagRow) []any { return []any{&r.Key, &r.Value} })
-	rows.Edges, edgeErr = queryRows(tx, `SELECT src, dst, type, weight, since_minute FROM edge ORDER BY src, dst, type`,
-		func(r *EdgeRow) []any { return []any{&r.Src, &r.Dst, &r.Type, &r.Weight, &r.SinceMinute} })
+	rows.Edges, edgeErr = queryRows(tx, `SELECT src, dst, type, label, weight, since_minute FROM edge ORDER BY src, dst, type`,
+		func(r *EdgeRow) []any { return []any{&r.Src, &r.Dst, &r.Type, &r.Label, &r.Weight, &r.SinceMinute} })
 	rows.Plans, planErr = queryRows(tx, `SELECT character_id, day, start_minute, end_minute, place_id, activity, source
 		FROM plan_block ORDER BY character_id, day, start_minute`,
 		func(r *PlanRow) []any {

@@ -124,7 +124,7 @@ Paquetes bajo `internal/`. Cada uno es dueño de sus tablas; ningún otro las to
 | Módulo | Es dueño de | API pública (en proceso) | Depende de |
 |---|---|---|---|
 | `world` | Estado del mundo (posiciones, objetos, banderas, reloj), catálogo de acciones, motor de reglas, eventos, percepción, horarios, rumores | `Apply(State, Action) (State, []Event, *Rejection)` · `CheckInvariants(State) error` · `Perceivers(State, Event) []EntityID` · `Tick(State, minutes) (State, []Event)` | nada interno |
-| `graph` | Aristas tipadas: confianza, parentesco, oficio, conocimiento de lore | `Trust(src, dst) int` · `AdjustTrust(src, dst, delta) error` · `KnownLore(character) []LoreID` · `Neighborhood(character, entities) []Edge` | nada interno |
+| `graph` | Lectura de las aristas tipadas: confianza, parentesco, oficio, conocimiento de lore. No las escribe: la confianza la cambia `world.Apply` con `adjust_trust` y la guarda `mind` | `Trust(src, dst) int` · `KnownLore(character) []LoreID` · `Neighborhood(character, entities) []Edge` · `Render(edges, names) []string` | nada interno |
 | `lore` | Entradas de lore, sus vectores, condiciones de revelación, testigos; recuperación filtrada; guarda de salida | `Retrieve(character, queryVec, RevealContext, k) []Entry` · `Stubs(character, RevealContext) []Stub` · `ScanCanaries(text, allowed) []LoreID` | `graph` (lectura), `embed` |
 | `memory` | Flujo de memoria por personaje, puntuación, recuperación, reflexión | `Append(owner, Memory)` · `Retrieve(owner, queryVec, now, Weights, k) []Scored` · `DueForReflection(owner) bool` · `Reflect(ctx, owner)` | `embed`, `llm` (solo reflexión) |
 | `mind` | Ciclo de turno, armado de contexto, prompts, cola de cognición de fondo | `Turn(ctx, *session.Session, TurnInput, emit) (TurnResult, error)` | `world`, `graph`, `lore`, `memory`, `llm`, `embed`, `trace` |
@@ -289,6 +289,7 @@ erDiagram
         text dst PK
         text type PK "trust | kin | role | knows"
         int weight "solo trust: -100 a 100"
+        text label "solo kin y role: brother-in-law, cordwright"
         int since_minute
     }
     WORLD_EVENT {

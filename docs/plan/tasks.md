@@ -391,8 +391,8 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-028 Contenido: lore del misterio
 - [x] T-029 Contenido: lore común
 - [ ] T-030 Puerto de embeddings y top-k exacto
-- [ ] T-031 Construcción del índice del mundo
-- [ ] T-032 Grafo de relaciones
+- [x] T-031 Construcción del índice del mundo
+- [x] T-032 Grafo de relaciones
 - [ ] T-033 Acciones deterministas del jugador
 
 ---
@@ -644,8 +644,8 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `graph.Reader` (interfaz) · `graph.NewReader(tx *sql.Tx) Reader` · `Reader.Trust(src, dst string) (int, error)` · `Reader.KnownLore(character string) ([]string, error)` · `Reader.Neighborhood(character string, entities []string) ([]Edge, error)` · `graph.Render(edges []Edge, names map[string]string) []string`
 - **Terminado cuando:**
-  - [ ] Solo lectura: el grafo no escribe aristas; las escribe la persistencia del estado del mundo (regla 1). La `AdjustTrust` de la tabla de architecture §5 la cubre `world.Apply`.
-  - [ ] `Render` produce una línea por arista ("You trust the traveller little (12)", "Tobren is your brother-in-law").
+  - [x] Solo lectura: el grafo no escribe aristas; las escribe la persistencia del estado del mundo (regla 1). La `AdjustTrust` de la tabla de architecture §5 la cubre `world.Apply`.
+  - [x] `Render` produce una línea por arista ("You trust the traveller little (12)", "Tobren is your brother-in-law").
 - **Verify:** `go test ./internal/graph/... -count=1`
 - **Fuera de alcance:** consultas de dos saltos (TD-3)
 

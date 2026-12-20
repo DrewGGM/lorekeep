@@ -72,7 +72,8 @@ linters:
               desc: world is pure
         leaf-graph:
           list-mode: lax
-          files: ["**/internal/graph/**"]
+          # Tests build a session to read edges from.
+          files: ["**/internal/graph/**", "!$test"]
           allow: [lorekeep/internal/graph]
           deny:
             - pkg: lorekeep/internal

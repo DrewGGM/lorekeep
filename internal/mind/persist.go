@@ -139,9 +139,15 @@ func itemRow(id world.ItemID, h world.Holder) session.ItemRow {
 }
 
 // edgeRows records the current minute as since_minute; SaveWorld keeps the
-// stored one for an edge that already exists.
+// stored one for an edge that already exists. The kin and role bonds of
+// the world go in too, so the graph can read them (Q-24); they never change.
 func edgeRows(s world.State) []session.EdgeRow {
 	var out []session.EdgeRow
+	for _, b := range s.World.Bonds {
+		out = append(out, session.EdgeRow{
+			Src: string(b.From), Dst: b.To, Type: b.Kind, Label: b.Label, SinceMinute: s.Minute,
+		})
+	}
 	for _, e := range slices.SortedFunc(maps.Keys(s.Trust), compareEdges) {
 		out = append(out, session.EdgeRow{
 			Src: string(e.Src), Dst: string(e.Dst), Type: edgeTrust, Weight: s.Trust[e], SinceMinute: s.Minute,

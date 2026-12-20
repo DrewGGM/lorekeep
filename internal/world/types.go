@@ -31,15 +31,26 @@ type Definition struct {
 	KnownBy map[LoreID][]EntityID
 	Rules   Rules
 	Start   Start
+	Bonds   []Bond
+	// Schedules holds each character's place for tide blocks 0 to 3.
+	Schedules map[EntityID][]PlaceID
+	// Variants are the named start states of evaluation scenarios.
+	Variants map[string]Variant
 	// ContentHash identifies the exact world files a session or a result
 	// was produced with.
 	ContentHash string
+	// loadProblems is what Load read but could not build; Validate
+	// reports it.
+	loadProblems []Problem
 }
 
-// Start is where a new session begins.
+// Start is where a new session begins. Holders and Trust come from
+// items.yaml and relations.yaml, the rest from start.yaml.
 type Start struct {
 	Minute    int
 	Positions map[EntityID]PlaceID
+	Holders   map[ItemID]Holder `yaml:"-"`
+	Trust     map[Edge]int      `yaml:"-"`
 }
 
 // Place is a location and the places reachable from it in one move.
@@ -50,12 +61,16 @@ type Place struct {
 }
 
 // Character is a non-player character. Persona is the short card, in
-// English, that the prompts quote.
+// English, that the prompts quote; Memories are the observations it starts
+// with, and Fallbacks the in-character lines a turn that runs out of time
+// answers with (FR-24).
 type Character struct {
-	ID      EntityID
-	Name    string
-	Trade   string
-	Persona string
+	ID        EntityID
+	Name      string
+	Trade     string
+	Persona   string
+	Memories  []string
+	Fallbacks []string
 }
 
 // Item is an object that a place, a character or the player holds.

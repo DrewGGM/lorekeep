@@ -14,8 +14,9 @@ type Rules struct {
 	// Give holds the delivery rule of an item, checked when a character
 	// gives it; the player gives without conditions.
 	Give map[ItemID]Predicate
-	// Access holds the condition for the player to enter a place;
-	// characters have no locks (Q-5).
+	// Access holds the condition to enter a place. The player must meet
+	// all of it; a character only its tide terms, since characters have
+	// no locks (Q-5, Q-21).
 	Access   map[PlaceID]Predicate
 	Triggers []Trigger
 }
@@ -340,7 +341,8 @@ func lowTide(minute int) bool {
 }
 
 // applyTriggers sets the flag of every trigger an event matches. It is the
-// only place that writes flags.
+// only place that writes flags during play; ApplyVariant sets a variant's
+// flags before the session starts.
 func applyTriggers(s State, events []Event) State {
 	cloned := false
 	for _, e := range events {

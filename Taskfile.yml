@@ -10,6 +10,7 @@ tasks:
     desc: Format check and lint
     cmds:
       - go run {{.GOLANGCI_LINT}} run ./...
+      - go run ./cmd/lorekeep world validate ./worlddata
       - task: lint:api
       - uv run --frozen --directory eval ruff check .
       - uv run --frozen --directory eval ruff format --check .

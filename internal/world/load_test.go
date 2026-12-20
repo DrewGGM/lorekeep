@@ -69,17 +69,17 @@ func TestLoadReadsFromGivenFS(t *testing.T) {
 func TestLoadRejects(t *testing.T) {
 	tests := []struct {
 		name, file, data string
+		remove           bool
 		wantInErr        []string
 	}{
 		{
-			name: "unknown adjacent place", file: "places.yaml",
-			data:      "places:\n  - {id: a, name: A, adjacent: [b]}\n  - {id: b, name: B, adjacent: [z]}\n",
-			wantInErr: []string{"places.yaml", "places[1].adjacent", `"z"`},
+			name: "not YAML", file: "places.yaml",
+			data:      "places: [\n",
+			wantInErr: []string{"places.yaml"},
 		},
 		{
-			name: "unknown start place", file: "start.yaml",
-			data:      "minute: 720\npositions:\n  player: a\n  maren: z\n",
-			wantInErr: []string{"start.yaml", "positions.maren", `"z"`},
+			name: "missing required file", file: "start.yaml", remove: true,
+			wantInErr: []string{"start.yaml"},
 		},
 		{
 			name: "unknown field", file: "characters/maren.yaml",
@@ -91,6 +91,9 @@ func TestLoadRejects(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fsys := miniWorld()
 			fsys[tt.file] = &fstest.MapFile{Data: []byte(tt.data)}
+			if tt.remove {
+				delete(fsys, tt.file)
+			}
 			_, err := Load(fsys)
 			if err == nil {
 				t.Fatal("Load = nil error")

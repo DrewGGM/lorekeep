@@ -385,7 +385,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-022 Reloj, bloques de marea, horarios y percepción
 - [x] T-023 Flujo de memoria e importancia
 - [x] T-024 Observaciones desde los eventos del turno
-- [ ] T-025 Formato completo del mundo y su validador
+- [x] T-025 Formato completo del mundo y su validador
 - [ ] T-026 Carga y validación del lore
 - [ ] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
 - [ ] T-028 Contenido: lore del misterio
@@ -536,9 +536,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `Load` amplía la lectura a `items.yaml`, `relations.yaml`, `schedules.yaml`, `rules.yaml`, `variants/*.yaml` · `Validate(def *Definition) []Problem` · `ApplyVariant(def *Definition, name string) (State, error)` · subcomando `lorekeep world validate <dir> [--strict]`
 - **Terminado cuando:**
-  - [ ] Rechaza: contigüidad no simétrica, lugar o personaje desconocido en horarios, inicio, relaciones o reglas; objeto sin poseedor o con dos; confianza fuera de [−100, 100]; predicado que no analiza; variante con identificadores desconocidos.
-  - [ ] Cada problema nombra archivo, campo y valor; salida distinta de 0 si hay alguno.
-  - [ ] `--strict` convierte avisos en errores (TD-11).
+  - [x] Rechaza: contigüidad no simétrica, lugar o personaje desconocido en horarios, inicio, relaciones o reglas; objeto sin poseedor o con dos; confianza fuera de [−100, 100]; predicado que no analiza; variante con identificadores desconocidos.
+  - [x] Cada problema nombra archivo, campo y valor; salida distinta de 0 si hay alguno.
+  - [x] `--strict` convierte avisos en errores (TD-11).
 - **Verify:** `go test ./internal/world/... -count=1 -run TestValidate`
 - **Fuera de alcance:** reglas de lore y testigos (T-026)
 

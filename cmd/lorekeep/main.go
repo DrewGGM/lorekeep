@@ -22,11 +22,10 @@ import (
 	"lorekeep/internal/llm"
 	"lorekeep/internal/mind"
 	"lorekeep/internal/session"
-	"lorekeep/internal/world"
 )
 
 const (
-	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>] | bench (--model <tag> | --from-lock <path>) [--check] [--out <dir>]"
+	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>] | bench (--model <tag> | --from-lock <path>) [--check] [--out <dir>] | world validate <dir> [--strict]"
 	providerFake   = "fake"
 	providerOllama = "ollama"
 	// ollamaNumCtx is the local context size that architecture section 6
@@ -65,6 +64,8 @@ func main() {
 		err = traceCmd(os.Args[2:])
 	case "bench":
 		err = benchCmd(os.Args[2:])
+	case "world":
+		err = worldCmd(os.Args[2:], os.Stdout)
 	default:
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
@@ -102,7 +103,7 @@ func serve(args []string) error {
 	if err := cfg.check(); err != nil {
 		return err
 	}
-	def, err := world.Load(os.DirFS("worlddata"))
+	def, err := loadWorld("worlddata")
 	if err != nil {
 		return err
 	}

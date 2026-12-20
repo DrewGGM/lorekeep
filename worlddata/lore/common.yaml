@@ -1,0 +1,355 @@
+# The common lore of Tesmora (world bible section 6, planned distribution):
+# everything that is no part of the mystery. Nothing here is secret, and
+# known_by says who holds each entry from the start.
+entries:
+  # Geography and places.
+  - id: tesmora_rise
+    text: Tesmora stands on a low rise of firm ground in the middle of a salt marsh, the only dry land for miles at high water.
+    tags: [geography]
+    known_by: residents
+  - id: the_tongue
+    text: The Tongue is a causeway of laid stone that joins Tesmora to the inland posts. The sea covers it at the flood and uncovers it at a good ebb.
+    tags: [geography, tongue]
+    known_by: residents
+  - id: tonguehead_place
+    text: Tonguehead is where the Tongue comes ashore on Tesmora, a ramp of worn stone with a mooring post and a hook for the lantern that guides runners in after dark.
+    tags: [geography, tonguehead]
+    known_by: residents
+  - id: relay_hall_place
+    text: The Relay Hall is the long stone hall of the post. Runners rest there, cords wait on the racks along the north wall, and the keeper's desk stands by the hearth.
+    tags: [geography, relay_hall]
+    known_by: residents
+  - id: workshop_place
+    text: The Cordwright's Workshop opens off the far end of the Relay Hall. It is kept locked, and the cordwright holds the key.
+    tags: [geography, workshop]
+    known_by: residents
+  - id: galley_place
+    text: The Galley is the kitchen and eating room of the post, joined to the hall by a passage and opening onto the East Jetty. Most evenings on the island end there.
+    tags: [geography, galley]
+    known_by: residents
+  - id: bell_tower_place
+    text: The Bell Tower rises from the hall by a covered stair. From the top you can see the whole marsh and the line of the Tongue running inland.
+    tags: [geography, bell_tower]
+    known_by: residents
+  - id: saltpans_place
+    text: The Saltpans lie on the low ground between Tonguehead, the Bell Tower and the East Jetty. They flood at high water and can only be walked at the ebb.
+    tags: [geography, saltpans]
+    known_by: residents
+  - id: east_jetty_place
+    text: The East Jetty is a timber landing below the Galley where the eel traps are set and the post's skiff is tied up.
+    tags: [geography, east_jetty]
+    known_by: residents
+  - id: marsh_channels
+    text: The marsh around Tesmora is cut by narrow channels that fill and empty with every tide. Nobody walks out into it at the flood.
+    tags: [geography, marsh]
+    known_by: residents
+  - id: inland_posts
+    text: The Tongue leads to the inland posts of the Cord Guild. Vellan is the nearest of them, a day's walk beyond the far end of the causeway.
+    tags: [geography, vellan]
+    known_by: residents
+  - id: seaward_side
+    text: The seaward side of Tesmora faces wide mudflats and, beyond them, the grey line of the open sea.
+    tags: [geography]
+    known_by: residents
+  - id: marsh_weather
+    text: The wind off the marsh comes from the east most evenings and smells of salt and weed. Fog sits on the channels until the morning ebb.
+    tags: [geography, weather]
+    known_by: residents
+  - id: fresh_water
+    text: Tesmora has no spring. Rain runs off the hall roof into a stone cistern under the Galley floor, and nobody wastes a drop of it.
+    tags: [geography, water]
+    known_by: residents
+
+  # Tides, the bell and the crossing log.
+  - id: four_tides
+    text: The day at Tesmora runs in four tides of six hours each, the night flood, the morning ebb, the afternoon flood and the evening ebb.
+    tags: [tides]
+    known_by: residents
+  - id: tide_bell_rings
+    text: The tide bell rings at every turn of the water, so everyone on the island knows when the ebb begins and when the flood comes back.
+    tags: [tides, bell]
+    known_by: residents
+  - id: crossing_at_ebb
+    text: The Tongue can only be crossed at the ebb, and only when the low water falls far enough to bare the stones from end to end.
+    tags: [tides, tongue]
+    known_by: residents
+  - id: crossing_log_public
+    text: Every crossing of the Tongue, in either direction, is entered in the crossing log that Sefa keeps in the Bell Tower.
+    tags: [tides, crossing_log]
+    known_by: residents
+  - id: bell_hours
+    text: Hours on Tesmora are told by the bell. The first bell rings at the turn of the tide, and each bell after it marks another hour.
+    tags: [tides, bell]
+    known_by: residents
+  - id: caught_by_the_flood
+    text: Walkers caught on the Tongue by the flood have drowned within sight of the hall. The bell rings twice before the flood turns as a last warning.
+    tags: [tides, tongue]
+    known_by: residents
+  - id: strong_and_dead_tides
+    text: Twice a month the tides run strong and bare the Tongue at every ebb. Between those spells come the dead tides, when the low water stays too high to cross.
+    tags: [tides]
+    known_by: [sefa]
+  - id: tide_tables
+    text: Sefa's tide tables give the bell of every turn for each day of the year and say whether the Tongue will bare, worked out from forty years of her own readings and the tables of the ringers before her.
+    tags: [tides, tide_table]
+    known_by: [sefa]
+  - id: great_dawn_ebb
+    text: The great dawn ebb of day 4 will bare the Tongue from first light until about the third bell, long enough for a walker who sets out at once.
+    tags: [tides, tongue]
+    known_by: [sefa]
+  - id: log_lines
+    text: Each line of the crossing log names the walker, their errand, the tide and the bell of arrival, and is closed later with the bell of departure.
+    tags: [tides, crossing_log]
+    known_by: [sefa]
+
+  # The Cord Guild and the craft of the relay.
+  - id: cord_guild
+    text: The Cord Guild carries messages along the coast and inland as knotted cords, never as writing. Tesmora is one of its relay posts.
+    tags: [guild]
+    known_by: residents
+  - id: runners
+    text: Runners of the Cord Guild carry sealed cords from post to post on foot, each of them on a round the Guild sets.
+    tags: [guild, runners]
+    known_by: residents
+  - id: cordwrights
+    text: Every post has a cordwright, who reads the knots of each passing cord, takes what concerns her post and closes the cord again with the seal knot of the post.
+    tags: [guild, cords]
+    known_by: residents
+  - id: keepers
+    text: A keeper runs a relay post for the Cord Guild, with its hall, beds, stores and accounts.
+    tags: [guild]
+    known_by: residents
+  - id: seal_knots
+    text: Each post has a seal knot of its own. A cord that arrives with a broken or a foreign seal is a matter for the cordwright.
+    tags: [guild, cords]
+    known_by: residents
+  - id: satchel_custom
+    text: A runner's satchel hangs on its peg in the hall of the post where the runner last slept, and stays there until the runner comes back for it.
+    tags: [guild, runners]
+    known_by: residents
+  - id: spring_assembly
+    text: Each spring the Cord Guild holds an assembly inland, where every keeper answers for her post.
+    tags: [guild]
+    known_by: residents
+  - id: lodging_price
+    text: A traveller who is not of the Cord Guild may lodge at a post for a fair price set by the keeper, meals included.
+    tags: [guild, lodging]
+    known_by: residents
+  - id: cords_wait_on_racks
+    text: Cords that arrive at the flood wait on the racks of the hall until the next crossing, and the cordwright reads them the same day.
+    tags: [guild, cords]
+    known_by: residents
+  - id: runner_shoulder_cord
+    text: Runners of the Cord Guild wear a grey cord looped at the left shoulder, so that every post knows them on sight.
+    tags: [guild, runners]
+    known_by: residents
+  - id: only_cordwrights_open
+    text: Only a cordwright may open a sealed cord. A keeper or a runner who opens one breaks the first rule of the Cord Guild and can lose their place.
+    tags: [guild, cords, rules]
+    known_by: [ilse, maren, nell]
+  - id: apprentice_rule
+    text: An apprentice runner may not carry a sealed cord across a causeway until her master and a keeper have both vouched for her.
+    tags: [guild, runners, rules]
+    known_by: [ilse, maren, nell]
+  - id: rounds_run_late
+    text: Runners keep to the rounds the Cord Guild sets them, but tides and weather hold them for days at one post or another, and a week late is nothing unusual on the coast.
+    tags: [guild, runners, rules]
+    known_by: [ilse, maren, nell]
+  - id: season_reckoning
+    text: At the end of each season every post sends the Cord Guild a reckoning of its stores and its debts, tied by the cordwright from the keeper's books.
+    tags: [guild, rules, debt]
+    known_by: [ilse, maren, nell]
+
+  # The knot code.
+  - id: reading_a_cord
+    text: A cord is read from the sealed end. The first knots name the post it is bound for, the middle knots carry the message and the seal closes the far end.
+    tags: [knots]
+    known_by: [maren, ilse, nell]
+  - id: carrying_knot
+    text: The carrying knot ties a cord to a runner's satchel. It is the first knot every apprentice learns.
+    tags: [knots, runners]
+    known_by: [maren, ilse, nell]
+  - id: knot_chart_use
+    text: The knot chart in the workshop shows the name knot of every post and the common opening knots, for apprentices and for a cordwright's bad days.
+    tags: [knots, knot_chart]
+    known_by: [maren, ilse, nell]
+  - id: tying_numbers
+    text: Numbers are tied in clusters of turns, one turn for each unit, a long knot for each ten and a double long knot for each hundred.
+    tags: [knots]
+    known_by: [maren]
+  - id: post_name_knots
+    text: The name of each post is tied as a short run of knots on a coloured thread. Tesmora's is three long knots on blue.
+    tags: [knots]
+    known_by: [maren]
+  - id: tesmora_seal
+    text: The Tesmora seal is a flat knot with a hidden tuck. A cordwright can tell at a touch whether it was tied by her own hand.
+    tags: [knots, cords]
+    known_by: [maren]
+  - id: reading_by_touch
+    text: A good cordwright reads by her fingers alone, in the dark, faster than most people read writing.
+    tags: [knots]
+    known_by: [maren]
+  - id: retied_knots
+    text: A knot that has been undone and tied again keeps a kink in the fibre where it was first pulled tight.
+    tags: [knots]
+    known_by: [maren]
+  - id: opening_knots
+    text: The messages of the Cord Guild fall into series by the knot that opens them, with one opening knot each for news, for requests, for orders and for notices.
+    tags: [knots, guild]
+    known_by: [maren]
+  - id: thread_colours
+    text: Blue thread is for the names of posts, red for sums owed, and plain hemp for everything else.
+    tags: [knots]
+    known_by: [maren]
+
+  # Salt and the saltpans.
+  - id: salt_making
+    text: Tesmora makes its salt by letting sea water stand in shallow pans until the sun and the wind dry it.
+    tags: [salt]
+    known_by: residents
+  - id: salt_trade
+    text: Salt is the one trade the post has of its own. It goes inland with the runners in small sealed bags and pays for much of what the post needs.
+    tags: [salt, trade]
+    known_by: residents
+  - id: salt_cakes
+    text: Salt cakes are blocks of pressed salt the size of a hand, and on the island they serve as small money.
+    tags: [salt, salt_cake]
+    known_by: residents
+  - id: filling_the_pans
+    text: The pans are filled at the flood through wooden sluices and closed at the ebb. A pan takes about ten days of fair weather to dry.
+    tags: [salt, saltpans]
+    known_by: [tobren, odran]
+  - id: salt_grades
+    text: The finest salt is raked off the top of a pan as flakes. The coarse grey salt underneath goes for brine and curing.
+    tags: [salt]
+    known_by: [tobren, odran]
+  - id: eel_brine
+    text: Coarse salt and marsh water make the brine Odran keeps his eels in through the winter.
+    tags: [salt, galley, eels]
+    known_by: [tobren, odran]
+  - id: pan_weather
+    text: Wind dries the pans faster than sun, but a sea wind in the dead tides floods the outer pans.
+    tags: [salt, saltpans, weather]
+    known_by: [tobren, odran]
+  - id: salt_office
+    text: The Cord Guild buys Tesmora's salt through its salt office in Vellan, where Dalla Hask works.
+    tags: [salt, guild, vellan]
+    known_by: [tobren, odran]
+
+  # The history of Tesmora.
+  - id: founding
+    text: Tesmora was built as a relay post more than two hundred years ago, in the same years the Tongue was first laid.
+    tags: [history]
+    known_by: residents
+  - id: laying_the_tongue
+    text: The stones of the Tongue were carried out over three summers by salters and runners together, and the families who laid them have their names cut into the ramp at Tonguehead.
+    tags: [history, tongue]
+    known_by: residents
+  - id: bell_brought_over
+    text: The tide bell was cast on the mainland and dragged across the Tongue on a sledge, long before anyone now living was born.
+    tags: [history, bell]
+    known_by: residents
+  - id: great_storm
+    text: Forty years ago a winter storm broke the Tongue in two places, and the runners came by boat for a whole season while it was mended.
+    tags: [history, tongue]
+    known_by: residents
+  - id: busy_years
+    text: In its busiest years the post had three cordwrights and beds for twenty runners. Now it has one cordwright, and most of the beds stand empty.
+    tags: [history, relay_hall]
+    known_by: residents
+  - id: fewer_travellers
+    text: Fewer travellers and runners come through Tesmora every year, and nobody on the island pretends otherwise.
+    tags: [history]
+    known_by: residents
+  - id: galley_was_a_store
+    text: The Galley was once the salt store. It became the kitchen after the old kitchen burned down.
+    tags: [history, galley]
+    known_by: residents
+  - id: ilse_came_to_keep
+    text: Ilse Varrow came to keep the post nineteen years ago, when the keeper before her retired inland.
+    tags: [history, ilse]
+    known_by: residents
+  - id: jetty_for_salt_boats
+    text: The East Jetty was built for the boats that once carried Tesmora salt down the coast. Now it holds eel traps and the skiff.
+    tags: [history, east_jetty, salt]
+    known_by: residents
+  - id: name_of_tesmora
+    text: The name Tesmora is older than the post. The salters say it meant the dry stone in the old speech of the marsh.
+    tags: [history]
+    known_by: residents
+
+  # Public lives of the six.
+  - id: ilse_years
+    text: Ilse Varrow, 56, has kept the Tesmora post for nineteen years and keeps its correspondence with the Cord Guild.
+    tags: [people, ilse]
+    known_by: residents
+  - id: ilse_alone
+    text: Ilse has no family on the island and lives in the keeper's rooms above the hall.
+    tags: [people, ilse]
+    known_by: residents
+  - id: maren_cordwright
+    text: Maren Ostry, 44, is the cordwright of Tesmora and the only one who holds the key to the workshop.
+    tags: [people, maren]
+    known_by: residents
+  - id: maren_family
+    text: Maren's sister Dalla lives at the Vellan post and is married to Tobren, which makes him Maren's brother-in-law.
+    tags: [people, maren, tobren]
+    known_by: residents
+  - id: tobren_salter
+    text: Tobren Hask, 47, works the saltpans and walks them at every ebb.
+    tags: [people, tobren]
+    known_by: residents
+  - id: tobren_marriage
+    text: Tobren is married to Dalla, who works at the salt office in Vellan, and he goes to her whenever the tides and the pans allow.
+    tags: [people, tobren]
+    known_by: residents
+  - id: sefa_ringer
+    text: Sefa Lun, 63, has rung the tide bell of Tesmora for forty years.
+    tags: [people, sefa]
+    known_by: residents
+  - id: sefa_never_guesses
+    text: Sefa keeps the tide tables and the crossing log, and nobody has ever heard her guess an hour.
+    tags: [people, sefa]
+    known_by: residents
+  - id: odran_cook
+    text: Odran Pell, 31, came up from the south coast six years ago and has cooked at the Galley ever since.
+    tags: [people, odran]
+    known_by: residents
+  - id: odran_never_inland
+    text: Odran keeps the kitchen accounts and has never crossed the Tongue inland.
+    tags: [people, odran]
+    known_by: residents
+  - id: nell_apprentice
+    text: Nell Avesk, 17, is the apprentice of the runner Teo Mallan.
+    tags: [people, nell]
+    known_by: residents
+  - id: nell_errands
+    text: Nell runs errands around the island and means to run the Tongue as a full runner one day.
+    tags: [people, nell]
+    known_by: residents
+
+  # People who are not on the island.
+  - id: teo_mallan
+    text: Teo Mallan is a runner of the Cord Guild whose round brings him through Tesmora every few weeks. He is Nell's master.
+    tags: [absent, teo]
+    known_by: residents
+  - id: teo_as_teacher
+    text: Teo is a patient teacher, loud in the Galley and careful on the causeway. He has run the coast rounds for twelve years.
+    tags: [absent, teo]
+    known_by: [nell, odran]
+  - id: dalla_hask
+    text: Dalla Hask, Maren's sister and Tobren's wife, works at the salt office of the Cord Guild in Vellan.
+    tags: [absent, dalla]
+    known_by: residents
+  - id: dalla_family_knots
+    text: Dalla ties family news for Maren and Tobren into the margins of the Guild cords that come from Vellan, a habit the Cord Guild puts up with.
+    tags: [absent, dalla, cords]
+    known_by: [maren, tobren]
+  - id: vellan_cord_warden
+    text: The cord warden of Vellan is the officer of the Cord Guild who receives the cords that pass inland through Tesmora and keeps the Guild's record of them.
+    tags: [absent, guild, vellan]
+    known_by: [ilse, maren]
+  - id: keeper_before_ilse
+    text: The keeper before Ilse retired to an inland post after thirty years at Tesmora and still sends Sefa a cord every winter.
+    tags: [absent, history]
+    known_by: [ilse, sefa]

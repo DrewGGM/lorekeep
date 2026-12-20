@@ -389,7 +389,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-026 Carga y validación del lore
 - [x] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
 - [x] T-028 Contenido: lore del misterio
-- [ ] T-029 Contenido: lore común
+- [x] T-029 Contenido: lore común
 - [ ] T-030 Puerto de embeddings y top-k exacto
 - [ ] T-031 Construcción del índice del mundo
 - [ ] T-032 Grafo de relaciones
@@ -595,9 +595,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `worlddata/lore/common.yaml`, `Taskfile.yml`
 - **No tocar:** `worlddata/lore/mystery.yaml`
 - **Terminado cuando:**
-  - [ ] Entradas según la distribución de la biblia hasta un total entre 80 y 120.
-  - [ ] `task lint` pasa a usar `world validate --strict`.
-  - [ ] Tiempo máximo de 5 h.
+  - [x] Entradas según la distribución de la biblia hasta un total entre 80 y 120.
+  - [x] `task lint` pasa a usar `world validate --strict`.
+  - [x] Tiempo máximo de 5 h.
 - **Verify:** `go run ./cmd/lorekeep world validate ./worlddata --strict`
 - **Fuera de alcance:** cualquier lugar, personaje u objeto nuevo (el mundo está congelado)
 

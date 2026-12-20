@@ -15,7 +15,7 @@ const (
 	// minCanary is the shortest canary that cannot turn up by chance.
 	minCanary = 8
 	// minEntries and maxEntries bound the planned lore of world bible §6;
-	// outside them is a warning until T-029 completes the content (TD-11).
+	// outside them is a warning, which task lint fails with --strict (TD-11).
 	minEntries   = 80
 	maxEntries   = 120
 	fieldCanary  = "canary"

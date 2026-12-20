@@ -9,19 +9,24 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime/debug"
 	"syscall"
 	"time"
 
 	"lorekeep/internal/api"
+	"lorekeep/internal/embed"
 	"lorekeep/internal/llm"
+	"lorekeep/internal/lore"
 	"lorekeep/internal/mind"
 	"lorekeep/internal/session"
+	"lorekeep/internal/world"
 )
 
 const (
@@ -83,8 +88,10 @@ type config struct {
 }
 
 // serve runs the API and the web client until SIGINT or SIGTERM, reading
-// the world from ./worlddata; with --smoke it plays one turn against itself
-// and exits instead. The openaicompat provider arrives with T-041.
+// the world and its lore from ./worlddata and the world index from the data
+// folder, which it builds first when missing or stale; with --smoke it plays
+// one turn against itself and exits instead. The openaicompat provider
+// arrives with T-041.
 func serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	provider := flags.String("provider", envOr("LOREKEEP_PROVIDER", providerOllama),
@@ -104,10 +111,23 @@ func serve(args []string) error {
 	if err := cfg.check(); err != nil {
 		return err
 	}
-	def, _, err := loadWorld("worlddata")
+	def, entries, err := loadWorld("worlddata")
 	if err != nil {
 		return err
 	}
+	e, err := embedder(cfg.provider)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(cfg.dataDir, worldIndexFile)
+	idx, why, err := worldIndex(path, def, entries, e)
+	if why != "" {
+		fmt.Printf("lorekeep: built the world index %s: %s\n", path, why)
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Printf("lorekeep: world index of %d lore entries embedded with %s\n", len(idx.Entries), idx.Model)
 	store, err := session.OpenStore(cfg.dataDir)
 	if err != nil {
 		return err
@@ -121,6 +141,43 @@ func serve(args []string) error {
 		run = smokeServe
 	}
 	return errors.Join(run(cfg.addr, handler), store.Close())
+}
+
+// worldIndex reads the world index at path, first building it with e when
+// it is missing, unreadable, built from other world files or embedded with
+// another model, and then says why it built it. A fresh data folder, as
+// task up, the smoke suite and the browser test start with, then serves at
+// once, and an index left by older world files is never used.
+func worldIndex(path string, def *world.Definition, entries []lore.Entry, e embed.Embedder) (*lore.Index, string, error) {
+	idx, err := readIndex(path, def.ContentHash)
+	var why string
+	switch {
+	case err == nil && idx.Model == e.Model():
+		return idx, "", nil
+	case err == nil:
+		why = fmt.Sprintf("it was embedded with %s, the provider embeds with %s", idx.Model, e.Model())
+	case errors.Is(err, fs.ErrNotExist):
+		why = "there was none"
+	default:
+		why = err.Error()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), buildTimeout)
+	defer cancel()
+	if err := writeIndex(ctx, path, entries, e, def.ContentHash); err != nil {
+		return nil, why, err
+	}
+	idx, err = readIndex(path, def.ContentHash)
+	return idx, why, err
+}
+
+// readIndex loads the whole index at path into memory and closes it.
+func readIndex(path, contentHash string) (*lore.Index, error) {
+	db, err := session.OpenWorldIndex(path)
+	if err != nil {
+		return nil, err
+	}
+	idx, err := lore.OpenIndex(db, contentHash)
+	return idx, errors.Join(err, db.Close())
 }
 
 // check enforces the startup rules of architecture section 14: eval mode

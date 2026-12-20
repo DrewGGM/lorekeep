@@ -671,7 +671,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 
 - [x] T-034 Planificador de un solo vuelo
 - [x] T-035 Tiempos máximos y frase de reserva
-- [ ] T-036 Recuperación de lore con límites y avisos
+- [x] T-036 Recuperación de lore con límites y avisos
 - [ ] T-037 Puntuación y recuperación de memorias
 - [ ] T-038 Armador de contexto con presupuesto
 - [ ] T-039 Cognición de fondo
@@ -726,10 +726,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
   - *Consume:* `graph.Reader.KnownLore`, `embed.TopK`, `world.CanReveal` (desde `mind`)
   - *Produce:* `lore.RevealContext{Satisfied map[string]bool}` · `(*Index) Retrieve(g graph.Reader, character string, q []float32, rc RevealContext, k, tokenCap int) ([]Entry, error)` · `(*Index) Stubs(g graph.Reader, character string, rc RevealContext) ([]Stub, error)`
 - **Terminado cuando:**
-  - [ ] Pruebas primero: el filtro por `knows` va antes del orden; una entrada fuera del límite no aparece ni entre los candidatos.
-  - [ ] Entrada conocida con condición incumplida: solo un aviso con su `stub_topic`, sin texto ni testigo (AC-6).
-  - [ ] Top 3 dentro de 300 tokens.
-  - [ ] `serve` carga lore e índice y llama a `world.AttachLore`.
+  - [x] Pruebas primero: el filtro por `knows` va antes del orden; una entrada fuera del límite no aparece ni entre los candidatos.
+  - [x] Entrada conocida con condición incumplida: solo un aviso con su `stub_topic`, sin texto ni testigo (AC-6).
+  - [x] Top 3 dentro de 300 tokens.
+  - [x] `serve` carga lore e índice y llama a `world.AttachLore`.
 - **Verify:** `go test ./internal/lore/... -count=1 -run 'TestRetrieve|TestStubs'`
 - **Fuera de alcance:** brazo K0 (T-051), guarda de salida (T-049)
 

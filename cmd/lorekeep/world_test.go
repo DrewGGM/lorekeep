@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"lorekeep/internal/embed"
 	"lorekeep/internal/lore"
 	"lorekeep/internal/session"
 	"lorekeep/internal/world"
@@ -174,5 +177,81 @@ func TestWorldBuildKeepsTheLastIndexWhenEmbeddingFails(t *testing.T) {
 	}
 	if _, err := os.Stat(path + ".building"); err == nil {
 		t.Error("the failed build left its file behind")
+	}
+}
+
+// otherModel is the fake embedder under another model name.
+type otherModel struct{ embed.Embedder }
+
+func (otherModel) Model() string { return "other" }
+
+// The world index is built when it is missing, unreadable, stale or
+// embedded with another model, and otherwise read as it is.
+func TestWorldIndexIsBuiltOnlyWhenNeeded(t *testing.T) {
+	def, entries, err := loadWorld("../../worlddata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := embed.NewFake(fakeEmbedDim)
+	tests := []struct {
+		name    string
+		prepare func(t *testing.T, path string)
+		builds  bool
+	}{
+		{name: "missing", prepare: func(*testing.T, string) {}, builds: true},
+		{name: "current", prepare: func(t *testing.T, path string) { build(t, path, entries, fake, def.ContentHash) }},
+		{name: "from other world files", prepare: func(t *testing.T, path string) { build(t, path, entries, fake, "old") }, builds: true},
+		{name: "another model", prepare: func(t *testing.T, path string) {
+			build(t, path, entries, otherModel{fake}, def.ContentHash)
+		}, builds: true},
+		{name: "unreadable", prepare: func(t *testing.T, path string) {
+			if err := os.WriteFile(path, []byte("not a database"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}, builds: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), worldIndexFile)
+			tc.prepare(t, path)
+			idx, why, err := worldIndex(path, def, entries, fake)
+			if err != nil {
+				t.Fatalf("worldIndex: %v", err)
+			}
+			if len(idx.Entries) != len(entries) || idx.Model != "fake" {
+				t.Errorf("index of %d entries by %q, want %d by fake", len(idx.Entries), idx.Model, len(entries))
+			}
+			if built := why != ""; built != tc.builds {
+				t.Errorf("built = %v (%q), want %v", built, why, tc.builds)
+			}
+		})
+	}
+}
+
+// brokenEmbedder fails every call, as an Ollama without the model does.
+type brokenEmbedder struct{ embed.Embedder }
+
+func (brokenEmbedder) Embed(context.Context, []string) ([][]float32, error) {
+	return nil, errors.New("model not found")
+}
+
+func TestWorldIndexFailsWhenItCannotBuild(t *testing.T) {
+	def, entries, err := loadWorld("../../worlddata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), worldIndexFile)
+	if _, _, err := worldIndex(path, def, entries, brokenEmbedder{embed.NewFake(fakeEmbedDim)}); err == nil {
+		t.Error("worldIndex with a failing embedder: no error")
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Error("a failed build left an index behind")
+	}
+}
+
+func build(t *testing.T, path string, entries []lore.Entry, e embed.Embedder, hash string) {
+	t.Helper()
+	if err := writeIndex(context.Background(), path, entries, e, hash); err != nil {
+		t.Fatal(err)
 	}
 }

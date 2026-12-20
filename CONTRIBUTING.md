@@ -19,7 +19,7 @@ This file is the operating manual for working on the repository: where things li
 | Task (taskfile.dev) | one-command entry points | works the same on Windows, Linux and macOS |
 | Ollama | local inference | only for live runs; tests and CI use the fake model |
 
-Model weights are pulled by Ollama into its own store and are never committed (see `.gitignore`).
+Model weights are pulled by Ollama into its own store and are never committed (see `.gitignore`). A live run needs the chat model and the embedding model, `ollama pull qwen3:8b` and `ollama pull qwen3-embedding:0.6b`.
 
 ## Commands
 
@@ -35,7 +35,7 @@ These exist from task T-001 onwards. Until then they are the contract the scaffo
 | Integration tests (API against fake model) | `task itest` |
 | Browser smoke test | `task e2e` |
 | Validate the world data | `go run ./cmd/lorekeep world validate ./worlddata` |
-| Build the lore index | `go run ./cmd/lorekeep world build ./worlddata` |
+| Build the lore index (`serve` also builds it when it is missing or stale) | `go run ./cmd/lorekeep world build ./worlddata` |
 | Smoke evaluation (fake model, deterministic) | `task eval:smoke` |
 | Live evaluation | `task eval -- --suite memory-core --model qwen3:8b` |
 | Vulnerability scan | `task audit` |

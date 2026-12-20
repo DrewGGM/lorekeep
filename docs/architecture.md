@@ -356,7 +356,7 @@ erDiagram
 
 En modo público la traza no guarda texto del jugador ni del modelo; en modo evaluación el texto completo queda en la base de la sesión, que el arnés copia a `eval/runs/`.
 
-### Índice del mundo (`data/world.db`, construido por `lorekeep world build`)
+### Índice del mundo (`data/world.db`, construido por `lorekeep world build`, o por `serve` si falta o no corresponde al mundo)
 
 | Tabla | Columnas |
 |---|---|

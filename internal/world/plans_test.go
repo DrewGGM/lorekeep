@@ -2,6 +2,7 @@ package world
 
 import (
 	"reflect"
+	"slices"
 	"strconv"
 	"testing"
 )
@@ -103,20 +104,34 @@ func TestCommitToReplacesTheScheduledBlock(t *testing.T) {
 }
 
 func TestWait(t *testing.T) {
-	for _, blocks := range []int{1, 2} {
+	for blocks, minute := range map[int]int{1: 1080, 2: 1440} {
 		in := fixture()
+		before := clone(in)
 		got, events, rej := Apply(in, Action{Type: "wait", Actor: Player, Blocks: blocks})
 		if rej != nil {
 			t.Fatalf("%d blocks: rejected %+v", blocks, *rej)
 		}
-		want := []Event{{Type: "wait_requested", Actor: Player, Place: "relay_hall", Minute: 720,
-			Payload: map[string]string{"blocks": strconv.Itoa(blocks)}}}
-		if !reflect.DeepEqual(events, want) {
-			t.Errorf("%d blocks: events = %+v, want %+v", blocks, events, want)
+		if got.Minute != minute {
+			t.Errorf("%d blocks: clock at %d, want the boundary %d", blocks, got.Minute, minute)
 		}
-		if !reflect.DeepEqual(got, fixture()) {
-			t.Errorf("%d blocks: wait changed the state; the clock is Tick's", blocks)
+		want := Event{Type: "wait_requested", Actor: Player, Place: "relay_hall", Minute: 720,
+			Payload: map[string]string{"blocks": strconv.Itoa(blocks)}}
+		if len(events) != 1+blocks || !reflect.DeepEqual(events[0], want) ||
+			slices.ContainsFunc(events[1:], func(e Event) bool { return e.Type != "block_started" }) {
+			t.Errorf("%d blocks: events = %+v, want wait_requested and then one block_started per block", blocks, events)
 		}
+		if !reflect.DeepEqual(in, before) {
+			t.Error("Apply wrote to its input")
+		}
+	}
+}
+
+func TestWaitFromMidBlockStopsAtTheNextBoundary(t *testing.T) {
+	s := fixture()
+	s.Minute = 800 // 13:20, inside block 2
+	got, _, rej := Apply(s, Action{Type: "wait", Actor: Player, Blocks: 1})
+	if rej != nil || got.Minute != 1080 {
+		t.Errorf("clock = %d (rejection %+v), want the boundary 1080", got.Minute, rej)
 	}
 }
 

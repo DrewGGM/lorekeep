@@ -199,10 +199,13 @@ func (arg argSpec) schema(s State, actor EntityID) (object, bool) {
 	return stringEnum(ids), len(ids) > 0
 }
 
+// adjacentPlaces lists the places next to actor that actor may enter now.
 func adjacentPlaces(s State, actor EntityID) []string {
 	var ids []string
 	for _, p := range s.World.Places[s.Positions[actor]].Adjacent {
-		ids = append(ids, string(p))
+		if canEnter(s, actor, p) {
+			ids = append(ids, string(p))
+		}
 	}
 	return ids
 }

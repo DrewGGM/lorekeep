@@ -382,7 +382,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-019 Gramática de reglas, acceso y disparadores
 - [x] T-020 Confianza, compartir lore, compromisos y esperar
 - [x] T-021 Prueba de propiedades de los invariantes
-- [ ] T-022 Reloj, bloques de marea, horarios y percepción
+- [x] T-022 Reloj, bloques de marea, horarios y percepción
 - [ ] T-023 Flujo de memoria e importancia
 - [ ] T-024 Observaciones desde los eventos del turno
 - [ ] T-025 Formato completo del mundo y su validador
@@ -487,11 +487,11 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `Tick(s State, minutes int) (State, []Event)` · `TideBlockAt(minute int) int` · `TideAt(minute int) Tide` · `Perceivers(s State, e Event) []EntityID`
 - **Terminado cuando:**
-  - [ ] Bloques 0-3 de 6 h; bloques 1 y 3 son bajamar.
-  - [ ] Al cruzar un límite de bloque, cada personaje va al lugar de su plan (compromisos primero, luego horario); eventos de salida, llegada y `block_started`.
-  - [ ] `move_to` comprueba el predicado `access` del lugar para el jugador y la marea para todos (`PRECONDITION_FAILED` `place_access`).
-  - [ ] `Perceivers` devuelve a quienes están en el lugar del evento en el momento del evento.
-  - [ ] `wait` avanza al siguiente límite de bloque (1 o 2).
+  - [x] Bloques 0-3 de 6 h; bloques 1 y 3 son bajamar.
+  - [x] Al cruzar un límite de bloque, cada personaje va al lugar de su plan (compromisos primero, luego horario); eventos de salida, llegada y `block_started`.
+  - [x] `move_to` comprueba el predicado `access` del lugar para el jugador y la marea para todos (`PRECONDITION_FAILED` `place_access`).
+  - [x] `Perceivers` devuelve a quienes están en el lugar del evento en el momento del evento.
+  - [x] `wait` avanza al siguiente límite de bloque (1 o 2).
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestTick|TestTide|TestPerceivers|TestMoveAccess'`
 - **Fuera de alcance:** rumores (T-062), replanificación (T-061)
 

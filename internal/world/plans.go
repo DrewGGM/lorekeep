@@ -57,14 +57,16 @@ func applyCommitTo(s State, a Action) (State, []Event, *Rejection) {
 		Payload: map[string]string{payloadPlace: string(a.Place), payloadBlock: strconv.Itoa(a.Block)}}}, nil
 }
 
-// applyWait only records the request; the caller turns it into a Tick to
-// the next block boundary.
+// applyWait advances the clock to the a.Blocks-th block boundary ahead
+// (AD-3), with the events of that Tick after its own.
 func applyWait(s State, a Action) (State, []Event, *Rejection) {
 	if a.Blocks < 1 || a.Blocks > maxWaitBlocks {
 		return s, nil, &Rejection{Code: rejPrecondition, Precondition: preBlocks}
 	}
-	return s, []Event{{Type: evWaitRequested, Actor: a.Actor, Place: s.Positions[a.Actor], Minute: s.Minute,
-		Payload: map[string]string{payloadBlocks: strconv.Itoa(a.Blocks)}}}, nil
+	events := []Event{{Type: evWaitRequested, Actor: a.Actor, Place: s.Positions[a.Actor], Minute: s.Minute,
+		Payload: map[string]string{payloadBlocks: strconv.Itoa(a.Blocks)}}}
+	s, ticked := Tick(s, (currentBlock(s)+a.Blocks)*minutesPerBlock-s.Minute)
+	return s, append(events, ticked...), nil
 }
 
 func allPlaces(s State, _ EntityID) []string {

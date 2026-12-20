@@ -58,6 +58,9 @@ func applyMoveTo(s State, a Action) (State, []Event, *Rejection) {
 	if !slices.Contains(s.World.Places[from].Adjacent, a.Place) {
 		return s, nil, &Rejection{Code: rejPrecondition, Precondition: preAdjacent}
 	}
+	if !canEnter(s, a.Actor, a.Place) {
+		return s, nil, &Rejection{Code: rejPrecondition, Precondition: prePlaceAccess}
+	}
 	s.Positions = maps.Clone(s.Positions)
 	s.Positions[a.Actor] = a.Place
 	return s, []Event{

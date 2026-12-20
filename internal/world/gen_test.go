@@ -24,7 +24,7 @@ var flags = []string{"f0", "f1", "f2"}
 
 // eventTypes are the events an applied action can emit, for triggers.
 // Keep it in step with the ev* constants of the engine.
-var eventTypes = []EventType{evDeparted, evArrived, evFarewell, evItemGiven, evItemTaken, evTrustAdjusted, evFactShared, evCommitted, evWaitRequested}
+var eventTypes = []EventType{evDeparted, evArrived, evFarewell, evItemGiven, evItemTaken, evTrustAdjusted, evFactShared, evCommitted, evWaitRequested, evBlockStarted}
 
 // genState draws a world of 2 to 5 places joined in a line, with up to 4
 // extra symmetric edges, 1 to 3 characters, up to 5 items, 3 lore entries
@@ -49,6 +49,7 @@ func genState(t *rapid.T) State {
 	genTriggers(t, def, entities, items)
 	s := NewState(def)
 	placeItems(t, &s, places, entities)
+	genSchedules(t, &s, places, characters)
 	for _, src := range entities {
 		for _, dst := range entities {
 			if src != dst && rapid.Bool().Draw(t, "has trust") {
@@ -111,6 +112,21 @@ func placeItems(t *rapid.T, s *State, places []PlaceID, entities []EntityID) {
 			s.Holders[id] = Holder{Place: rapid.SampledFrom(places).Draw(t, "lies at")}
 		} else {
 			s.Holders[id] = Holder{Entity: rapid.SampledFrom(entities).Draw(t, "held by")}
+		}
+	}
+}
+
+// genSchedules gives each character a scheduled place for some of the
+// eight blocks after the current one, so Tick has someone to move.
+func genSchedules(t *rapid.T, s *State, places []PlaceID, characters []EntityID) {
+	now := currentBlock(*s)
+	for _, c := range characters {
+		for b := now + 1; b <= now+2*blocksPerDay; b++ {
+			if rapid.Bool().Draw(t, "scheduled") {
+				start := b % blocksPerDay * minutesPerBlock
+				s.Plans[c] = append(s.Plans[c], PlanBlock{Day: b/blocksPerDay + 1, StartMinute: start, EndMinute: start + minutesPerBlock,
+					Place: rapid.SampledFrom(places).Draw(t, "scheduled at"), Source: "schedule"})
+			}
 		}
 	}
 }

@@ -10,7 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"lorekeep/internal/embed"
 	"lorekeep/internal/llm"
+	"lorekeep/internal/lore"
 	"lorekeep/internal/session"
 	"lorekeep/internal/trace"
 	"lorekeep/internal/world"
@@ -64,12 +66,14 @@ const (
 	defaultArm = `{"memory":"B4","boundary":"K2","action_format":"F1"}`
 )
 
-// Deps is what a Mind needs: the loaded world, the chat model and the
-// database that receives one trace row per turn (app.db). DecisionTimeout
-// and TurnTimeout, if zero, are the 4 s and 12 s of FR-24; tests shorten
-// them.
+// Deps is what a Mind needs: the loaded world, its lore index and the model
+// that embedded it, the chat model and the database that receives one trace
+// row per turn (app.db). DecisionTimeout and TurnTimeout, if zero, are the
+// 4 s and 12 s of FR-24; tests shorten them.
 type Deps struct {
 	World           *world.Definition
+	Lore            *lore.Index
+	Embedder        embed.Embedder
 	LLM             llm.Client
 	TraceDB         *sql.DB
 	DecisionTimeout time.Duration
@@ -81,6 +85,10 @@ type Deps struct {
 type Mind struct {
 	world                        *world.Definition
 	aliases                      Aliases
+	names                        map[string]string
+	lore                         *lore.Index
+	loreByID                     map[string]lore.Entry
+	embedder                     embed.Embedder
 	llm                          llm.Client
 	traceDB                      *sql.DB
 	decisionTimeout, turnTimeout time.Duration
@@ -88,8 +96,12 @@ type Mind struct {
 
 // New returns a Mind over d.
 func New(d Deps) *Mind {
-	m := &Mind{world: d.World, aliases: NewAliases(d.World), llm: d.LLM, traceDB: d.TraceDB,
+	m := &Mind{world: d.World, aliases: NewAliases(d.World), names: entityNames(d.World), lore: d.Lore,
+		loreByID: map[string]lore.Entry{}, embedder: d.Embedder, llm: d.LLM, traceDB: d.TraceDB,
 		decisionTimeout: d.DecisionTimeout, turnTimeout: d.TurnTimeout}
+	for _, e := range d.Lore.Entries {
+		m.loreByID[e.ID] = e
+	}
 	if m.decisionTimeout == 0 {
 		m.decisionTimeout = defaultDecisionTimeout
 	}
@@ -219,16 +231,20 @@ func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, em
 
 // run is the turn after the presence check, up to the state event.
 func (t *turn) run(ctx context.Context) (TurnResult, error) {
-	shared := prefix(t.state, t.world.Characters[world.EntityID(t.in.CharacterID)])
+	in, err := t.gather(ctx)
+	if err != nil {
+		return TurnResult{}, err
+	}
+	prompt, _ := Assemble(in)
 	t.span.Mark(trace.Retrieve)
-	d, mood, err := t.decide(ctx, shared)
+	d, mood, err := t.decide(ctx, prompt)
 	if errors.Is(err, errDecisionTimeout) {
 		return t.fallback(context.WithoutCancel(ctx))
 	}
 	if err != nil {
 		return TurnResult{}, err
 	}
-	speech, err := t.speak(ctx, speechMessages(shared, outcome(t.world, d, mood), t.in.Text))
+	speech, err := t.speak(ctx, speechMessages(prompt, outcome(t.world, d, mood)))
 	if err != nil {
 		return TurnResult{}, errors.Join(err, t.finish(context.WithoutCancel(ctx), statusFailed, ""))
 	}
@@ -278,12 +294,12 @@ func (t *turn) begin(ctx context.Context) error {
 // decide asks for the decision, applies it and persists the result, with
 // what each character perceived of the player's line and of every proposal,
 // before emitting it, so the client never sees a change that was not saved.
-func (t *turn) decide(ctx context.Context, shared llm.Message) (Decision, string, error) {
+func (t *turn) decide(ctx context.Context, prompt Prompt) (Decision, string, error) {
 	who := world.EntityID(t.in.CharacterID)
 	decideCtx, cancel := context.WithTimeout(ctx, t.decisionTimeout)
 	defer cancel()
 	res, err := t.llm.Chat(decideCtx, llm.ChatRequest{
-		Messages:    decisionMessages(shared, t.in.Text),
+		Messages:    decisionMessages(prompt),
 		Schema:      world.DecisionSchema(t.state, who),
 		MaxTokens:   decisionMaxTokens,
 		Temperature: 0,

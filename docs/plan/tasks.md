@@ -673,7 +673,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-035 Tiempos máximos y frase de reserva
 - [x] T-036 Recuperación de lore con límites y avisos
 - [x] T-037 Puntuación y recuperación de memorias
-- [ ] T-038 Armador de contexto con presupuesto
+- [x] T-038 Armador de contexto con presupuesto
 - [ ] T-039 Cognición de fondo
 - [ ] T-040 Reflexión
 - [ ] T-041 Adaptador alojado y validación de configuración
@@ -759,11 +759,11 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `mind.ContextInput{...}` · `mind.Assemble(in ContextInput) (Prompt, Usage)` · `mind.EstimateTokens(text string, charsPerToken float64) int`
 - **Terminado cuando:**
-  - [ ] Secciones y topes de architecture §6, en orden estable (persona e instrucciones primero para el prefijo compartido); consulta = frase + interlocutor + lugar.
-  - [ ] Recorte por prioridad: lore de menor puntuación, memorias de menor puntuación, turnos antiguos; nunca persona ni instrucciones.
-  - [ ] `TestContextBudget` con el contenido más largo del mundo real: ≤ 2.250 tokens con la relación caracteres/token de `models.lock.json` del modelo predeterminado (FF-4).
-  - [ ] Memorias y ventana con texto del jugador dentro del bloque delimitado y atribuido (AD-6).
-  - [ ] `PromptVersion` pasa a `p-002`; `task eval:smoke` sigue idéntico entre dos corridas.
+  - [x] Secciones y topes de architecture §6, en orden estable (persona e instrucciones primero para el prefijo compartido); consulta = frase + interlocutor + lugar.
+  - [x] Recorte por prioridad: lore de menor puntuación, memorias de menor puntuación, turnos antiguos; nunca persona ni instrucciones.
+  - [x] `TestContextBudget` con el contenido más largo del mundo real: ≤ 2.250 tokens con la relación caracteres/token de `models.lock.json` del modelo predeterminado (FF-4). `models.lock.json` no existe hasta T-016; la prueba usa 3,2, menos que los 3,98 medidos para `qwen3:8b`, así que cuenta de más (Q-32).
+  - [x] Memorias y ventana con texto del jugador dentro del bloque delimitado y atribuido (AD-6).
+  - [x] `PromptVersion` pasa a `p-002`; `task eval:smoke` sigue idéntico entre dos corridas. Ya era `p-002` desde M1, así que pasa a `p-003` (Q-32).
 - **Verify:** `go test ./internal/mind/... -count=1 -run TestContextBudget && task eval:smoke`
 - **Fuera de alcance:** propiedad de testigos ajenos (T-050)
 

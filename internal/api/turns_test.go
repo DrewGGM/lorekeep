@@ -22,7 +22,9 @@ import (
 	"github.com/getkin/kin-openapi/openapi3filter"
 
 	"lorekeep/internal/api"
+	"lorekeep/internal/embed"
 	"lorekeep/internal/llm"
+	"lorekeep/internal/lore"
 	"lorekeep/internal/mind"
 	"lorekeep/internal/session"
 	"lorekeep/internal/world"
@@ -92,6 +94,14 @@ func newTurnHarness(t *testing.T, client llm.Client) (*harness, *recorder, *worl
 	return newTurnHarnessWith(t, client, 0)
 }
 
+// The API tests load the world without its lore, so its index is empty.
+const noLoreDim = 8
+
+var (
+	noLore         = &lore.Index{Dim: noLoreDim}
+	noLoreEmbedder = embed.NewFake(noLoreDim)
+)
+
 // newTurnHarnessWith is newTurnHarness with the turn limit set to
 // turnTimeout; zero keeps the 12 s of FR-24.
 func newTurnHarnessWith(t *testing.T, client llm.Client, turnTimeout time.Duration) (*harness, *recorder, *world.Definition) {
@@ -108,7 +118,9 @@ func newTurnHarnessWith(t *testing.T, client llm.Client, turnTimeout time.Durati
 	rec := &recorder{Client: client}
 	srv := httptest.NewServer(api.New(api.Deps{
 		Store: store, World: def, Mode: "local", Provider: "fake",
-		Mind: mind.New(mind.Deps{World: def, LLM: rec, TraceDB: store.AppDB(), TurnTimeout: turnTimeout}),
+		Mind: mind.New(mind.Deps{
+			World: def, Lore: noLore, Embedder: noLoreEmbedder, LLM: rec, TraceDB: store.AppDB(), TurnTimeout: turnTimeout,
+		}),
 	}))
 	t.Cleanup(func() {
 		srv.Close()

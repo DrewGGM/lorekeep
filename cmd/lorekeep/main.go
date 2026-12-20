@@ -134,7 +134,7 @@ func serve(args []string) error {
 	}
 	handler := api.WithClient(api.New(api.Deps{
 		Store: store, World: def, Mode: cfg.mode, Provider: cfg.provider,
-		Mind: mind.New(mind.Deps{World: def, LLM: cfg.client(), TraceDB: store.AppDB()}),
+		Mind: mind.New(mind.Deps{World: def, Lore: idx, Embedder: e, LLM: cfg.client(), TraceDB: store.AppDB()}),
 	}), os.DirFS(webDist))
 	run := listen
 	if *smoke {

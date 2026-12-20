@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // This file holds the only SQL that writes the world tables (FF-9). The rows
@@ -195,6 +196,22 @@ func GetTurn(tx *sql.Tx, id string) (TurnRow, bool, error) {
 	return t, true, nil
 }
 
+// RecentTurns returns the last n turns with characterID that ended with
+// speech, done or cut to a fallback line, oldest first: the dialogue window
+// of architecture section 6.
+func RecentTurns(tx *sql.Tx, characterID string, n int) ([]TurnRow, error) {
+	out, err := queryRows(tx, `SELECT id, seq, character_id, player_text, status, decision, speech, created_at
+		FROM turn WHERE character_id = ? AND status IN ('done', 'timeout') AND speech <> ''
+		ORDER BY seq DESC LIMIT ?`, func(t *TurnRow) []any {
+		return []any{&t.ID, &t.Seq, &t.CharacterID, &t.PlayerText, &t.Status, &t.Decision, &t.Speech, &t.CreatedAt}
+	}, characterID, n)
+	if err != nil {
+		return nil, fmt.Errorf("recent turns with %s: %w", characterID, err)
+	}
+	slices.Reverse(out)
+	return out, nil
+}
+
 func execEach(tx *sql.Tx, query string, args [][]any) error {
 	if len(args) == 0 {
 		return nil
@@ -211,10 +228,10 @@ func execEach(tx *sql.Tx, query string, args [][]any) error {
 	return stmt.Close()
 }
 
-// queryRows scans every row of query into a T; fields returns the
+// queryRows scans every row of query with args into a T; fields returns the
 // addresses to scan into.
-func queryRows[T any](tx *sql.Tx, query string, fields func(*T) []any) ([]T, error) {
-	rs, err := tx.Query(query)
+func queryRows[T any](tx *sql.Tx, query string, fields func(*T) []any, args ...any) ([]T, error) {
+	rs, err := tx.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}

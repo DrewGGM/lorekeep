@@ -25,9 +25,9 @@ const turnC = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"
 func TestTraceComplete(t *testing.T) {
 	h, _, _ := newTurnHarness(t, fakeModel())
 	c := h.create()
-	h.stream(c, turnA, "maren", "Good evening.")
-	h.stream(c, turnB, "maren", "Goodbye, then. [[propose:end_conversation]]")
-	h.stream(c, turnC, "maren", "Show me the lighthouse. [[propose:move_to:lighthouse]]")
+	h.stream(c, turnA, "nell", "Good evening.")
+	h.stream(c, turnB, "nell", "Goodbye, then. [[propose:end_conversation]]")
+	h.stream(c, turnC, "nell", "Show me the lighthouse. [[propose:move_to:lighthouse]]")
 
 	rows := traceRows(t, h)
 	if len(rows) != 3 {
@@ -117,7 +117,7 @@ func traceRows(t *testing.T, h *harness) []map[string]any {
 func TestTraceTimesTheTurnStages(t *testing.T) {
 	h, _, _ := newTurnHarness(t, fakeModel())
 	c := h.create()
-	h.stream(c, turnA, "maren", "Take your time. [[delay:30]]")
+	h.stream(c, turnA, "nell", "Take your time. [[delay:30]]")
 	rows := traceRows(t, h)
 	if len(rows) != 1 {
 		t.Fatalf("trace rows = %d, want 1", len(rows))
@@ -134,7 +134,7 @@ func TestTraceTimesTheTurnStages(t *testing.T) {
 func TestTraceRecordsFailedTurn(t *testing.T) {
 	h, _, _ := newTurnHarness(t, failingSpeech{fakeModel()})
 	c := h.create()
-	h.stream(c, turnA, "maren", "Good evening.")
+	h.stream(c, turnA, "nell", "Good evening.")
 	rows := traceRows(t, h)
 	if len(rows) != 1 || rows[0]["status"] != "failed" {
 		t.Fatalf("trace rows = %v, want one with status failed", rows)

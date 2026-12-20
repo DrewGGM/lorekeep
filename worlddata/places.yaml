@@ -1,9 +1,24 @@
-# Skeleton world: two places only. The full map of docs/world/world-bible.md
-# section 3 replaces this file.
+# The seven places of Tesmora (world bible section 3). Adjacency is listed on
+# both sides.
 places:
-  - id: relay_hall
-    name: Relay Hall
-    adjacent: [causeway_head]
   - id: causeway_head
     name: Tonguehead
+    adjacent: [relay_hall, saltpans]
+  - id: relay_hall
+    name: Relay Hall
+    adjacent: [causeway_head, kitchen, bell_tower, cordwright_workshop]
+  - id: cordwright_workshop
+    name: Cordwright's Workshop
     adjacent: [relay_hall]
+  - id: kitchen
+    name: the Galley
+    adjacent: [relay_hall, east_jetty]
+  - id: bell_tower
+    name: Bell Tower
+    adjacent: [relay_hall, saltpans]
+  - id: saltpans
+    name: the Saltpans
+    adjacent: [causeway_head, bell_tower, east_jetty]
+  - id: east_jetty
+    name: East Jetty
+    adjacent: [kitchen, saltpans]

@@ -26,7 +26,7 @@ func newSession(t *testing.T) *session.Session {
 	return sess
 }
 
-func skeleton(t *testing.T) *world.Definition {
+func worlddata(t *testing.T) *world.Definition {
 	t.Helper()
 	def, err := world.Load(os.DirFS("../../worlddata"))
 	if err != nil {
@@ -35,19 +35,19 @@ func skeleton(t *testing.T) *world.Definition {
 	return def
 }
 
-// fullState has a row in every world table, with an item in each kind of
-// holder and two plan blocks for one character.
+// fullState has a row in every world table, with items moved to each kind of
+// holder, trust changed and added, and two plan blocks for one character.
+// Like the engine, it never removes an item or a trust edge.
 func fullState(def *world.Definition) world.State {
 	s := world.NewState(def)
 	s.Minute = 790
 	s.Positions["maren"] = "causeway_head"
-	s.Holders = map[world.ItemID]world.Holder{
-		"rope":    {Place: "relay_hall"},
-		"cord":    {Entity: "maren"},
-		"lantern": {Entity: world.Player},
-	}
+	s.Holders["string_fragment"] = world.Holder{Entity: "maren"}
+	s.Holders["lantern"] = world.Holder{Entity: world.Player}
+	s.Holders["salt_cake"] = world.Holder{Place: "kitchen"}
 	s.Flags = map[string]string{"bell_rung": "yes", "tide": "low"}
-	s.Trust = map[world.Edge]int{{Src: "maren", Dst: world.Player}: 15, {Src: world.Player, Dst: "maren"}: -5}
+	s.Trust[world.Edge{Src: "maren", Dst: world.Player}] = 15
+	s.Trust[world.Edge{Src: world.Player, Dst: "maren"}] = -5
 	s.Knows = map[world.EntityID]map[world.LoreID]bool{"maren": {"tesmora_knot": true, "relay_code": true}}
 	s.Plans = map[world.EntityID][]world.PlanBlock{"maren": {
 		{Day: 1, StartMinute: 720, EndMinute: 780, Place: "relay_hall", Activity: "tying cords", Source: "schedule"},
@@ -78,7 +78,7 @@ func load(t *testing.T, sess *session.Session, def *world.Definition) world.Stat
 }
 
 func TestSaveLoadRoundTrip(t *testing.T) {
-	def := skeleton(t)
+	def := worlddata(t)
 	start, full := world.NewState(def), fullState(def)
 	replanned := fullState(def)
 	replanned.Plans = map[world.EntityID][]world.PlanBlock{"maren": full.Plans["maren"][1:]}
@@ -87,7 +87,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		before *world.State
 		state  world.State
 	}{
-		{name: "skeleton start state", state: start},
+		{name: "start state", state: start},
 		{name: "items, flags, trust, knows and plans", state: full},
 		{name: "full state saved over the start state", before: &start, state: full},
 		{name: "replan that drops a plan block", before: &full, state: replanned},
@@ -111,7 +111,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 }
 
 func TestSaveStateRollsBackStateWhenEventsFail(t *testing.T) {
-	def := skeleton(t)
+	def := worlddata(t)
 	sess := newSession(t)
 	start := world.NewState(def)
 	if err := save(t, sess, start, nil); err != nil {
@@ -138,7 +138,7 @@ func TestSaveStateRollsBackStateWhenEventsFail(t *testing.T) {
 }
 
 func TestSaveStateStoresEventsWithTurnID(t *testing.T) {
-	def := skeleton(t)
+	def := worlddata(t)
 	sess := newSession(t)
 	moved, events, rej := world.Apply(world.NewState(def), world.Action{Type: "move_to", Actor: "maren", Place: "causeway_head"})
 	if rej != nil {

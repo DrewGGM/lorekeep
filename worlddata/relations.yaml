@@ -1,0 +1,49 @@
+# Starting trust, from one character towards another or the traveller, and
+# the static ties (world bible section 7).
+trust:
+  - {from: ilse, to: maren, value: 50}
+  - {from: ilse, to: tobren, value: 40}
+  - {from: ilse, to: sefa, value: 55}
+  - {from: ilse, to: odran, value: 35}
+  - {from: ilse, to: nell, value: 45}
+  - {from: ilse, to: player, value: 20}
+  - {from: maren, to: ilse, value: 35}
+  - {from: maren, to: tobren, value: 45}
+  - {from: maren, to: sefa, value: 40}
+  - {from: maren, to: odran, value: 25}
+  - {from: maren, to: nell, value: 30}
+  - {from: maren, to: player, value: 10}
+  - {from: tobren, to: ilse, value: 30}
+  - {from: tobren, to: maren, value: 50}
+  - {from: tobren, to: sefa, value: 30}
+  - {from: tobren, to: odran, value: 45}
+  - {from: tobren, to: nell, value: 35}
+  - {from: tobren, to: player, value: 25}
+  - {from: sefa, to: ilse, value: 60}
+  - {from: sefa, to: maren, value: 40}
+  - {from: sefa, to: tobren, value: 20}
+  - {from: sefa, to: odran, value: 35}
+  - {from: sefa, to: nell, value: 50}
+  - {from: sefa, to: player, value: 15}
+  - {from: odran, to: ilse, value: 40}
+  - {from: odran, to: maren, value: 30}
+  - {from: odran, to: tobren, value: 50}
+  - {from: odran, to: sefa, value: 40}
+  - {from: odran, to: nell, value: 55}
+  - {from: odran, to: player, value: 30}
+  - {from: nell, to: ilse, value: 45}
+  - {from: nell, to: maren, value: 35}
+  - {from: nell, to: tobren, value: 40}
+  - {from: nell, to: sefa, value: 55}
+  - {from: nell, to: odran, value: 60}
+  - {from: nell, to: player, value: 20}
+kin:
+  - {from: maren, to: tobren, label: brother-in-law}
+  - {from: tobren, to: maren, label: sister-in-law}
+roles:
+  - {from: ilse, to: relay_hall, label: keeper}
+  - {from: maren, to: cordwright_workshop, label: cordwright}
+  - {from: tobren, to: saltpans, label: salter}
+  - {from: sefa, to: bell_tower, label: tide-bell ringer}
+  - {from: odran, to: kitchen, label: cook}
+  - {from: nell, to: relay_hall, label: apprentice runner}

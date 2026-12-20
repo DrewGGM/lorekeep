@@ -166,8 +166,8 @@ func errorCode(t *testing.T, rep reply) string {
 func TestCreateSessionReturnsStartState(t *testing.T) {
 	h := newHarness(t)
 	want := world.View{
-		Minute: 720, Place: world.Ref{ID: "relay_hall", Name: "Relay Hall"},
-		Characters: []world.Ref{{ID: "maren", Name: "Maren Ostry"}}, Carried: []world.Ref{}, VisibleItems: []world.Ref{},
+		Minute: 720, Place: world.Ref{ID: "causeway_head", Name: "Tonguehead"},
+		Characters: []world.Ref{{ID: "nell", Name: "Nell Avesk"}}, Carried: []world.Ref{}, VisibleItems: []world.Ref{{ID: "lantern", Name: "lantern"}},
 	}
 	bodies := []struct{ name, body string }{{"no body", ""}, {"empty object", "{}"}}
 	for _, tc := range bodies {
@@ -360,9 +360,9 @@ func TestNoCORSHeadersForForeignOrigin(t *testing.T) {
 func TestBodyKeysMustMatchExactly(t *testing.T) {
 	h := newHarness(t)
 	c := h.create()
-	ids := `"turn_id":"7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d","character_id":"maren"`
+	ids := `"turn_id":"7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d","character_id":"nell"`
 	tests := []struct{ name, body, field string }{
-		{name: "key in capitals", body: `{"TURN_ID":"7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d","character_id":"maren","text":"hi"}`, field: "TURN_ID"},
+		{name: "key in capitals", body: `{"TURN_ID":"7d4c2b9e-1f3a-4e6b-8c5d-2a9f0e1b3c4d","character_id":"nell","text":"hi"}`, field: "TURN_ID"},
 		{name: "second key differing in case", body: `{` + ids + `,"text":"hi","Text":"dup"}`, field: "Text"},
 	}
 	for _, tc := range tests {

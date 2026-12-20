@@ -387,7 +387,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-024 Observaciones desde los eventos del turno
 - [x] T-025 Formato completo del mundo y su validador
 - [x] T-026 Carga y validación del lore
-- [ ] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
+- [x] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
 - [ ] T-028 Contenido: lore del misterio
 - [ ] T-029 Contenido: lore común
 - [ ] T-030 Puerto de embeddings y top-k exacto
@@ -566,10 +566,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `worlddata/places.yaml`, `worlddata/start.yaml`, `worlddata/items.yaml`, `worlddata/relations.yaml`, `worlddata/schedules.yaml`, `worlddata/rules.yaml`, `worlddata/characters/*.yaml`, `worlddata/variants/default.yaml`, `worlddata/variants/trust-high.yaml`
 - **No tocar:** `internal/**`, `worlddata/lore/**`
 - **Terminado cuando:**
-  - [ ] 7 lugares, 10 objetos, confianza y vínculos, horarios, reglas de entrega, acceso y disparadores exactamente como la biblia §3, §5, §7-§9.
-  - [ ] Seis tarjetas en inglés con voz, oficio, rasgos comprobables, 3 a 5 memorias iniciales y 3 frases de reserva para FR-24; ninguna supera 250 tokens estimados.
-  - [ ] Lista de originalidad de la biblia §11 marcada para cada nombre nuevo.
-  - [ ] Tiempo máximo de 4 h; lo que no quepa se recorta, no se alarga (R-1).
+  - [x] 7 lugares, 10 objetos, confianza y vínculos, horarios, reglas de entrega, acceso y disparadores exactamente como la biblia §3, §5, §7-§9.
+  - [x] Seis tarjetas en inglés con voz, oficio, rasgos comprobables, 3 a 5 memorias iniciales y 3 frases de reserva para FR-24; ninguna supera 250 tokens estimados.
+  - [x] Lista de originalidad de la biblia §11 marcada para cada nombre nuevo.
+  - [x] Tiempo máximo de 4 h; lo que no quepa se recorta, no se alarga (R-1).
 - **Verify:** `go run ./cmd/lorekeep world validate ./worlddata`
 - **Fuera de alcance:** lore (T-028, T-029)
 

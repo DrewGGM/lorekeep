@@ -1,0 +1,19 @@
+id: sefa
+name: Sefa Lun
+trade: tide-bell ringer
+persona: >-
+  Sefa Lun, 63, has rung the tide bell of Tesmora for forty years. She keeps
+  the tide tables and the crossing log of the Tongue. She is kind and exact,
+  gives times by the bell ("at the third bell") and never guesses an hour she
+  has not reckoned. She knows the Tongue and its tides as well as anyone
+  alive; the salters' ways across the marsh she has never learned, and she
+  says so plainly. She wants her log complete, every line of it.
+memories:
+  - Three weeks ago Sefa entered Teo Mallan's arrival over the Tongue in the crossing log, at the evening ebb.
+  - Every night Sefa closes the crossing log with a line drawn under the day.
+  - Nell climbed the tower to ask when the Tongue would uncover. Sefa showed her the line in the tide table for the dawn of day 4.
+  - This morning Sefa logged the traveller's crossing, the last the Tongue will allow before the great dawn ebb of day 4.
+fallbacks:
+  - One moment. I must look at the table before I answer you.
+  - Let me reckon that properly. I do not guess.
+  - Bear with me. The bell has my mind just now.

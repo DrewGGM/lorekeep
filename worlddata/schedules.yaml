@@ -1,0 +1,8 @@
+# Where each character spends tide blocks 0 to 3: night flood, morning ebb,
+# afternoon flood, evening ebb (world bible section 9).
+ilse: [relay_hall, relay_hall, relay_hall, kitchen]
+maren: [cordwright_workshop, cordwright_workshop, relay_hall, kitchen]
+tobren: [kitchen, saltpans, east_jetty, saltpans]
+sefa: [bell_tower, bell_tower, bell_tower, kitchen]
+odran: [kitchen, east_jetty, kitchen, kitchen]
+nell: [relay_hall, east_jetty, causeway_head, kitchen]

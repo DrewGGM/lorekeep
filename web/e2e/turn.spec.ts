@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test'
 
 // The critical path of US-6 with the fake model (testing strategy, TG3): the
 // tag makes the fake propose end_conversation, which the engine applies.
-test('a turn with Maren shows the system line, then the speech', async ({ page }) => {
+test('a turn with Nell shows the system line, then the speech', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Relay Hall' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tonguehead' })).toBeVisible()
 
-  await page.getByLabel('Character').selectOption({ label: 'Maren Ostry' })
+  await page.getByLabel('Character').selectOption({ label: 'Nell Avesk' })
   await page.getByLabel('What you say').fill('Good evening. [[propose:end_conversation]]')
   await page.getByRole('button', { name: 'Speak' }).click()
 

@@ -1,5 +1,12 @@
-# Day 1, 12:00 (afternoon flood).
+# Day 1, 12:00, the afternoon flood (world bible section 10). The traveller
+# stands where the Tongue comes ashore; everyone else is where block 2 of
+# their schedule puts them, so the first person in sight is Nell.
 minute: 720
 positions:
-  player: relay_hall
+  player: causeway_head
+  ilse: relay_hall
   maren: relay_hall
+  tobren: east_jetty
+  sefa: bell_tower
+  odran: kitchen
+  nell: causeway_head

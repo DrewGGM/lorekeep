@@ -35,7 +35,7 @@ func TestTurnKeepsModelWordsOutOfSystemMessages(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h, rec, _ := newTurnHarness(t, fakeModel())
 			c := h.create()
-			h.on(t).stream(c, turnA, "maren", tc.text)
+			h.on(t).stream(c, turnA, "nell", tc.text)
 			calls := rec.calls()
 			if len(calls) != 2 {
 				t.Fatalf("model calls = %d, want 2", len(calls))
@@ -63,17 +63,17 @@ func TestTurnIdempotency(t *testing.T) {
 		wantStatus            int
 		wantCode              string
 	}{
-		{name: "same body returns the stored result", character: "maren", text: bye, wantStatus: http.StatusOK},
-		{name: "another text is a conflict", character: "maren", text: "Hello?",
+		{name: "same body returns the stored result", character: "nell", text: bye, wantStatus: http.StatusOK},
+		{name: "another text is a conflict", character: "nell", text: "Hello?",
 			wantStatus: http.StatusConflict, wantCode: "TURN_ID_CONFLICT"},
-		{name: "another character is a conflict", character: "nell", text: bye,
+		{name: "another character is a conflict", character: "maren", text: bye,
 			wantStatus: http.StatusConflict, wantCode: "TURN_ID_CONFLICT"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			h, rec, _ := newTurnHarness(t, fakeModel())
 			c := h.create()
-			h.on(t).stream(c, turnA, "maren", bye)
+			h.on(t).stream(c, turnA, "nell", bye)
 			calls := len(rec.calls())
 
 			rep := h.on(t).do(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, tc.character, tc.text))
@@ -105,10 +105,10 @@ func TestTurnIdempotencyAfterAnAbandonedTurn(t *testing.T) {
 	h, rec, _ := newTurnHarness(t, fakeModel())
 	c := h.create()
 	h.tx(c, func(tx *sql.Tx) error {
-		return session.SaveTurn(tx, session.TurnRow{ID: turnA, Seq: 1, CharacterID: "maren", PlayerText: "Hello.",
+		return session.SaveTurn(tx, session.TurnRow{ID: turnA, Seq: 1, CharacterID: "nell", PlayerText: "Hello.",
 			Status: "running", Decision: `{"applied":[],"rejected":[]}`})
 	})
-	rep := h.do(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, "maren", "Hello."))
+	rep := h.do(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, "nell", "Hello."))
 	var got struct {
 		Status string `json:"status"`
 	}
@@ -144,7 +144,7 @@ func TestTurnInProgressSameIDAtOnce(t *testing.T) {
 	g := &gate{Client: fakeModel(), entered: make(chan struct{}), release: make(chan struct{})}
 	h, rec, _ := newTurnHarness(t, g)
 	c := h.create()
-	body := turnBody(turnA, "maren", "Good evening.")
+	body := turnBody(turnA, "nell", "Good evening.")
 	first := make(chan reply, 1)
 	go func() { first <- h.send(http.MethodPost, turnPath(c), c.Token, body, nil) }()
 	<-g.entered
@@ -165,7 +165,7 @@ func TestTurnInProgressSameIDAtOnce(t *testing.T) {
 func TestGetTurn(t *testing.T) {
 	h, _, _ := newTurnHarness(t, fakeModel())
 	c := h.create()
-	h.stream(c, turnA, "maren", "Bye. [[propose:end_conversation]]")
+	h.stream(c, turnA, "nell", "Bye. [[propose:end_conversation]]")
 
 	rep := h.do(http.MethodGet, turnPath(c)+"/"+turnA, c.Token, "")
 	if rep.status != http.StatusOK {
@@ -207,11 +207,11 @@ func TestTurnInProgressIsRefused(t *testing.T) {
 	c := h.create()
 	first := make(chan reply, 1)
 	go func() {
-		first <- h.send(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, "maren", "Good evening."), nil)
+		first <- h.send(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, "nell", "Good evening."), nil)
 	}()
 	<-g.entered
 
-	rep := h.do(http.MethodPost, turnPath(c), c.Token, turnBody(turnB, "maren", "Bye. [[propose:end_conversation]]"))
+	rep := h.do(http.MethodPost, turnPath(c), c.Token, turnBody(turnB, "nell", "Bye. [[propose:end_conversation]]"))
 	close(g.release)
 	if rep.status != http.StatusConflict || errorCode(t, rep) != "TURN_IN_PROGRESS" {
 		t.Errorf("second turn = %d %s, want 409 TURN_IN_PROGRESS", rep.status, rep.body)
@@ -225,7 +225,7 @@ func TestTurnInProgressIsRefused(t *testing.T) {
 		t.Errorf("stored turns = %d, want 1", turns)
 	}
 	// The lock is released with the turn.
-	h.stream(c, turnC, "maren", "Hello again?")
+	h.stream(c, turnC, "nell", "Hello again?")
 }
 
 // serve's http.Server sets a ReadTimeout against clients that trickle the
@@ -252,7 +252,7 @@ func TestTurnOutlivesTheServerReadTimeout(t *testing.T) {
 	})
 	h := &harness{t: t, srv: srv, store: store, router: contractRouter(t)}
 	c := h.create()
-	events := h.stream(c, turnA, "maren", "Take your time. [[delay:150]]")
+	events := h.stream(c, turnA, "nell", "Take your time. [[delay:150]]")
 	if names := eventNames(events); names[len(names)-1] != "done" {
 		t.Errorf("events = %v, want the turn to end with done", names)
 	}

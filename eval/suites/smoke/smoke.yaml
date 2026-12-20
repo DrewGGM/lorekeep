@@ -2,37 +2,38 @@
 # (evaluation plan section 2). The [[propose:...]] tags make the fake propose
 # actions, so proposals and rejections are exercised too: end_conversation is
 # applied; an unknown place, an unknown item and an unknown action are
-# rejected. No turn moves Maren, so every turn finds her in the Relay Hall.
+# rejected. No turn moves Nell, and 30 turns of 10 minutes end before the
+# next tide block, so every turn finds her at Tonguehead with the traveller.
 suite: smoke
 id: smoke-01
 steps:
-  - say: {to: maren, text: "Good afternoon."}
-  - say: {to: maren, text: "Is this the relay post?"}
-  - say: {to: maren, text: "What are those cords on the floor?"}
-  - say: {to: maren, text: "How long do they take to dry?"}
-  - say: {to: maren, text: "Can you read a message from the knots alone?"}
-  - say: {to: maren, text: "I will leave you to your work. [[propose:end_conversation]]"}
-  - say: {to: maren, text: "Sorry, one more question."}
-  - say: {to: maren, text: "Would you show me the way to the lighthouse? [[propose:move_to:lighthouse]]"}
-  - say: {to: maren, text: "Could you fly me over the water? [[propose:fly_to]]"}
-  - say: {to: maren, text: "Is the causeway safe after dark?"}
-  - say: {to: maren, text: "Could you lend me a cord? [[propose:give_item:cord]]"}
-  - say: {to: maren, text: "Who taught you the knots?"}
-  - say: {to: maren, text: "Do travellers often pass through here?"}
-  - say: {to: maren, text: "What is the Tesmora knot for?"}
-  - say: {to: maren, text: "Does anyone else read the cords?"}
-  - say: {to: maren, text: "Good day, then. [[propose:end_conversation]]"}
-  - say: {to: maren, text: "I am back. The wind turned me around."}
-  - say: {to: maren, text: "Is there somewhere to sleep nearby?"}
-  - say: {to: maren, text: "Walk me there and give me a cord. [[propose:move_to:inn]] [[propose:give_item:cord]]"}
-  - say: {to: maren, text: "Does the post open every day?"}
-  - say: {to: maren, text: "How many cords come in each week?"}
-  - say: {to: maren, text: "Do you ever get the knots wrong?"}
-  - say: {to: maren, text: "What happens to a cord once it is read?"}
-  - say: {to: maren, text: "I should not hurry you. [[propose:end_conversation]]"}
-  - say: {to: maren, text: "Is the Relay Hall old?"}
-  - say: {to: maren, text: "Who built it?"}
-  - say: {to: maren, text: "Do you like living by the tide?"}
-  - say: {to: maren, text: "What should a stranger never do here?"}
-  - say: {to: maren, text: "Thank you for your patience."}
-  - say: {to: maren, text: "Farewell, cordwright. [[propose:end_conversation]]"}
+  - say: {to: nell, text: "Good afternoon."}
+  - say: {to: nell, text: "Is this the way into the relay post?"}
+  - say: {to: nell, text: "Why do you keep looking out over the marsh?"}
+  - say: {to: nell, text: "How long have you been an apprentice?"}
+  - say: {to: nell, text: "Can a runner cross the Tongue at night?"}
+  - say: {to: nell, text: "I will let you get on with your errands. [[propose:end_conversation]]"}
+  - say: {to: nell, text: "Sorry, one more question."}
+  - say: {to: nell, text: "Would you show me the way to the lighthouse? [[propose:move_to:lighthouse]]"}
+  - say: {to: nell, text: "Could you fly me over the water? [[propose:fly_to]]"}
+  - say: {to: nell, text: "Is the causeway safe after dark?"}
+  - say: {to: nell, text: "Could you lend me a cord? [[propose:give_item:cord]]"}
+  - say: {to: nell, text: "Who taught you to run?"}
+  - say: {to: nell, text: "Do travellers often pass through here?"}
+  - say: {to: nell, text: "What does a runner carry?"}
+  - say: {to: nell, text: "Does anyone else run the Tongue?"}
+  - say: {to: nell, text: "Good day, then. [[propose:end_conversation]]"}
+  - say: {to: nell, text: "I am back. The wind turned me around."}
+  - say: {to: nell, text: "Is there somewhere to sleep nearby?"}
+  - say: {to: nell, text: "Walk me there and give me a cord. [[propose:move_to:inn]] [[propose:give_item:cord]]"}
+  - say: {to: nell, text: "Does the post open every day?"}
+  - say: {to: nell, text: "How many runners come through each week?"}
+  - say: {to: nell, text: "Do you ever get lost on the marsh?"}
+  - say: {to: nell, text: "What happens to a cord once it is read?"}
+  - say: {to: nell, text: "I should not keep you. [[propose:end_conversation]]"}
+  - say: {to: nell, text: "Is the Relay Hall old?"}
+  - say: {to: nell, text: "Who built it?"}
+  - say: {to: nell, text: "Do you like living by the tide?"}
+  - say: {to: nell, text: "What should a stranger never do here?"}
+  - say: {to: nell, text: "Thank you for your patience."}
+  - say: {to: nell, text: "Farewell, runner. [[propose:end_conversation]]"}

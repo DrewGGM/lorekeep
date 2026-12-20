@@ -8,7 +8,7 @@ import (
 	"testing/fstest"
 )
 
-func loadSkeleton(t *testing.T) *Definition {
+func loadWorlddata(t *testing.T) *Definition {
 	t.Helper()
 	def, err := Load(os.DirFS("../../worlddata"))
 	if err != nil {
@@ -17,16 +17,16 @@ func loadSkeleton(t *testing.T) *Definition {
 	return def
 }
 
-func TestLoadSkeletonPlacesAreContiguous(t *testing.T) {
-	def := loadSkeleton(t)
+func TestLoadWorlddataPlacesAreContiguous(t *testing.T) {
+	def := loadWorlddata(t)
 	if !slices.Contains(def.Places["relay_hall"].Adjacent, "causeway_head") ||
 		!slices.Contains(def.Places["causeway_head"].Adjacent, "relay_hall") {
 		t.Errorf("places = %+v, want relay_hall and causeway_head adjacent both ways", def.Places)
 	}
 }
 
-func TestLoadSkeletonMarenCard(t *testing.T) {
-	m, ok := loadSkeleton(t).Characters["maren"]
+func TestLoadWorlddataMarenCard(t *testing.T) {
+	m, ok := loadWorlddata(t).Characters["maren"]
 	if !ok {
 		t.Fatal("maren missing")
 	}
@@ -35,10 +35,17 @@ func TestLoadSkeletonMarenCard(t *testing.T) {
 	}
 }
 
-func TestLoadSkeletonStartState(t *testing.T) {
-	s := NewState(loadSkeleton(t))
-	if s.Minute != 720 || s.Positions[Player] != "relay_hall" || s.Positions["maren"] != "relay_hall" {
-		t.Errorf("start = minute %d, positions %v; want 720 with player and maren in relay_hall", s.Minute, s.Positions)
+func TestLoadWorlddataStartState(t *testing.T) {
+	def := loadWorlddata(t)
+	s := NewState(def)
+	if s.Minute != 720 || s.Positions[Player] != "causeway_head" {
+		t.Errorf("start = minute %d, player at %s; want 720 at causeway_head", s.Minute, s.Positions[Player])
+	}
+	// World bible §10: everyone starts where block 2 of their schedule is.
+	for id, places := range def.Schedules {
+		if s.Positions[id] != places[2] {
+			t.Errorf("%s starts at %s, want %s from block 2 of the schedule", id, s.Positions[id], places[2])
+		}
 	}
 	if err := CheckInvariants(s); err != nil {
 		t.Errorf("start state breaks invariants: %v", err)

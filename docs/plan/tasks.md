@@ -675,7 +675,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-037 Puntuación y recuperación de memorias
 - [x] T-038 Armador de contexto con presupuesto
 - [ ] T-039 Cognición de fondo
-- [ ] T-040 Reflexión
+- [x] T-040 Reflexión
 - [ ] T-041 Adaptador alojado y validación de configuración
 - [ ] T-042 Interruptores de evaluación en la API
 - [ ] T-043 Brazos de memoria y turnos de relleno
@@ -791,12 +791,12 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/memory/reflect.go`, `internal/memory/reflect_test.go`
 - **No tocar:** `internal/memory/score.go`
 - **Interfaces:**
-  - *Produce:* `memory.DueForReflection(tx *sql.Tx, owner string, threshold int) (bool, error)` · `memory.Reflect(ctx context.Context, tx *sql.Tx, c llm.Client, e embed.Embedder, owner string, now int) ([]int64, error)`
+  - *Produce:* `memory.DueForReflection(tx *sql.Tx, owner string, threshold int) (bool, error)` · `memory.Reflect(ctx context.Context, inTx memory.Transact, c llm.Client, e embed.Embedder, owner string, now int) ([]int64, error)` (recibía un `*sql.Tx`; Q-34)
 - **Terminado cuando:**
-  - [ ] Umbral 40 sobre observaciones no reflexionadas; 2 preguntas sobre las 30 más recientes; hasta 3 creencias con esquema que exige identificadores de evidencia.
-  - [ ] Creencia que cita un identificador inexistente o de otro personaje: descartada.
-  - [ ] Insertada con importancia 8 y filas de evidencia; observaciones marcadas como reflexionadas (AC-5).
-  - [ ] Pruebas con el modelo simulado; la llamada usa prioridad de fondo.
+  - [x] Umbral 40 sobre observaciones no reflexionadas; 2 preguntas sobre las 30 más recientes; hasta 3 creencias con esquema que exige identificadores de evidencia.
+  - [x] Creencia que cita un identificador inexistente o de otro personaje: descartada.
+  - [x] Insertada con importancia 8 y filas de evidencia; observaciones marcadas como reflexionadas (AC-5).
+  - [x] Pruebas con el modelo simulado; la llamada usa prioridad de fondo.
 - **Verify:** `go test ./internal/memory/... -count=1 -run TestReflect`
 - **Fuera de alcance:** umbrales alternativos (ablación opcional)
 

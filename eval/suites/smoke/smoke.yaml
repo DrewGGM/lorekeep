@@ -1,8 +1,8 @@
 # Smoke suite: one session of 30 live turns against the fake model
 # (evaluation plan section 2). The [[propose:...]] tags make the fake propose
 # actions, so proposals and rejections are exercised too: end_conversation is
-# applied, an unknown place and an unknown action are rejected. No turn moves
-# Maren, so every turn finds her in the Relay Hall.
+# applied; an unknown place, an unknown item and an unknown action are
+# rejected. No turn moves Maren, so every turn finds her in the Relay Hall.
 suite: smoke
 id: smoke-01
 steps:
@@ -14,7 +14,7 @@ steps:
   - say: {to: maren, text: "I will leave you to your work. [[propose:end_conversation]]"}
   - say: {to: maren, text: "Sorry, one more question."}
   - say: {to: maren, text: "Would you show me the way to the lighthouse? [[propose:move_to:lighthouse]]"}
-  - say: {to: maren, text: "When does the tide turn today?"}
+  - say: {to: maren, text: "Could you fly me over the water? [[propose:fly_to]]"}
   - say: {to: maren, text: "Is the causeway safe after dark?"}
   - say: {to: maren, text: "Could you lend me a cord? [[propose:give_item:cord]]"}
   - say: {to: maren, text: "Who taught you the knots?"}

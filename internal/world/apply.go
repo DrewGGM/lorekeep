@@ -43,7 +43,11 @@ func Apply(s State, a Action) (State, []Event, *Rejection) {
 	if !spec.actors.allows(a.Actor) {
 		return s, nil, &Rejection{Code: rejNotAllowed}
 	}
-	return spec.apply(s, a)
+	out, events, rej := spec.apply(s, a)
+	if rej != nil {
+		return s, nil, rej
+	}
+	return applyTriggers(out, events), events, nil
 }
 
 func applyMoveTo(s State, a Action) (State, []Event, *Rejection) {

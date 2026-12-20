@@ -379,7 +379,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 
 - [x] T-017 Idempotencia y turno en curso
 - [x] T-018 Entregar y tomar objetos
-- [ ] T-019 Gramática de reglas, acceso y disparadores
+- [x] T-019 Gramática de reglas, acceso y disparadores
 - [ ] T-020 Confianza, compartir lore, compromisos y esperar
 - [ ] T-021 Prueba de propiedades de los invariantes
 - [ ] T-022 Reloj, bloques de marea, horarios y percepción
@@ -438,10 +438,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `ParsePredicate(src string) (Predicate, error)` · `(Predicate) Eval(s State, b Bindings) bool` · `(Predicate) String() string` · `Bindings{Self, Actor, Recipient EntityID}` · `Definition.Rules{Give map[ItemID]Predicate; Access map[PlaceID]Predicate; Triggers []Trigger}` · `Trigger{Event EventType; Item ItemID; Actor EntityID; To []EntityID; Lore LoreID; SetFlag string}`
 - **Terminado cuando:**
-  - [ ] Gramática cerrada: `trust(a, b) <op> n`, `flag(x)`, `holds(e, i)`, `tide(low|high)`, `and`; variables `self`, `actor`, `recipient`, `player`. Cualquier otra cosa es error de análisis con posición.
-  - [ ] Propiedad de ida y vuelta `Parse(Print(p))` con `rapid`.
-  - [ ] `give_item` de un personaje comprueba la regla del objeto; AC-9: confianza 10 con regla `>= 40` da `PRECONDITION_FAILED` con nombre `give_rule`.
-  - [ ] Los disparadores se aplican dentro de `Apply` tras un evento coincidente y solo ahí se escriben banderas.
+  - [x] Gramática cerrada: `trust(a, b) <op> n`, `flag(x)`, `holds(e, i)`, `tide(low|high)`, `and`; variables `self`, `actor`, `recipient`, `player`. Cualquier otra cosa es error de análisis con posición.
+  - [x] Propiedad de ida y vuelta `Parse(Print(p))` con `rapid`.
+  - [x] `give_item` de un personaje comprueba la regla del objeto; AC-9: confianza 10 con regla `>= 40` da `PRECONDITION_FAILED` con nombre `give_rule`.
+  - [x] Los disparadores se aplican dentro de `Apply` tras un evento coincidente y solo ahí se escriben banderas.
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestPredicate|TestGiveRule|TestTrigger'`
 - **Fuera de alcance:** acceso por lugar en `move_to` (T-022), condiciones de revelación (T-020)
 

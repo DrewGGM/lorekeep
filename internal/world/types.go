@@ -25,6 +25,7 @@ type Definition struct {
 	Characters map[EntityID]Character
 	Items      map[ItemID]Item
 	Lore       map[LoreID]bool
+	Rules      Rules
 	Start      Start
 	// ContentHash identifies the exact world files a session or a result
 	// was produced with.

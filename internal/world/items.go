@@ -30,6 +30,10 @@ func applyGiveItem(s State, a Action) (State, []Event, *Rejection) {
 	if a.To == a.Actor || s.Positions[a.To] != here {
 		return s, nil, &Rejection{Code: rejPrecondition, Precondition: preRecipientHere}
 	}
+	if rule, ok := s.World.Rules.Give[a.Item]; ok && a.Actor != Player &&
+		!rule.Eval(s, Bindings{Self: a.Actor, Actor: a.Actor, Recipient: a.To}) {
+		return s, nil, &Rejection{Code: rejPrecondition, Precondition: preGiveRule}
+	}
 	s.Holders = maps.Clone(s.Holders)
 	s.Holders[a.Item] = Holder{Entity: a.To}
 	return s, []Event{{Type: evItemGiven, Actor: a.Actor, Place: here, Minute: s.Minute,

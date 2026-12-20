@@ -383,7 +383,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-020 Confianza, compartir lore, compromisos y esperar
 - [x] T-021 Prueba de propiedades de los invariantes
 - [x] T-022 Reloj, bloques de marea, horarios y percepción
-- [ ] T-023 Flujo de memoria e importancia
+- [x] T-023 Flujo de memoria e importancia
 - [ ] T-024 Observaciones desde los eventos del turno
 - [ ] T-025 Formato completo del mundo y su validador
 - [ ] T-026 Carga y validación del lore
@@ -505,8 +505,8 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `memory.Memory{ID int64; Owner string; Kind Kind; Text string; Importance int; CreatedMinute, LastAccessMinute int; SourceEventID int64; Embedding []float32; Reflected bool}` · `memory.Append(tx *sql.Tx, m Memory) (int64, error)` · `memory.Load(tx *sql.Tx, owner string) ([]Memory, error)` · `memory.ImportanceFor(k ObservationKind, mentionsEntity bool) int`
 - **Terminado cuando:**
-  - [ ] Pruebas primero: una fila por tipo de evento de la tabla de architecture §8 y la regla del punto extra por alias.
-  - [ ] Migración con `memory` y `memory_evidence`; solo cambian `last_access_minute`, `embedding` y `reflected`.
+  - [x] Pruebas primero: una fila por tipo de evento de la tabla de architecture §8 y la regla del punto extra por alias.
+  - [x] Migración con `memory` y `memory_evidence`; solo cambian `last_access_minute`, `embedding` y `reflected`.
 - **Verify:** `go test ./internal/memory/... -count=1`
 - **Fuera de alcance:** puntuación (T-037), reflexión (T-040)
 

@@ -67,7 +67,7 @@ func TestSessionMigrationCreatesWorldTables(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Tx: %v", err)
 	}
-	want := []string{"character_state", "clock", "edge", "flag", "item_state", "plan_block", "turn", "world_event"}
+	want := []string{"character_state", "clock", "edge", "flag", "item_state", "memory", "memory_evidence", "plan_block", "turn", "world_event"}
 	if !slices.Equal(got, want) {
 		t.Errorf("tables = %v, want %v", got, want)
 	}

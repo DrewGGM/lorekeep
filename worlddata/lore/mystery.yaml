@@ -1,0 +1,136 @@
+# The mystery of Teo's cord (world bible sections 2 and 6): eight clues that
+# are no secret and the twelve secrets. Each secret's canary appears in its
+# own text and nowhere else in the world; reveal is the condition under which
+# a knower may tell it, with self as the one speaking.
+entries:
+  # Clues.
+  - id: teo_passed
+    text: Teo Mallan, a runner of the Cord Guild, came through Tesmora three weeks ago with a sealed cord bound inland.
+    tags: [mystery, teo]
+    known_by: residents
+  - id: nell_waits_for_teo
+    text: Nell has been waiting for Teo Mallan for a week. His round should have brought him back through Tesmora by now.
+    tags: [mystery, teo, nell]
+    known_by: residents
+  - id: ilse_keeps_debt_book
+    text: Ilse keeps the debt book of the post, where every debt owed to Tesmora, and every debt Tesmora owes, is entered in her hand.
+    tags: [mystery, ilse, debt]
+    known_by: residents
+  - id: dead_tides_cover_tongue
+    text: In the season of dead tides the low waters are too shallow to bare the Tongue, and nobody crosses. This season ends with the great dawn ebb of day 4.
+    tags: [mystery, tides]
+    known_by: residents
+  - id: teo_cord_came_wet
+    text: Teo Mallan's cord came in wet from the crossing, and its seal knot had to be tied again before it went inland.
+    tags: [mystery, teo, cords]
+    known_by: [maren, ilse]
+  - id: crossing_log_closed_nightly
+    text: Sefa closes the crossing log every night with a line drawn under the day. Nothing is entered after the line.
+    tags: [mystery, crossing_log]
+    known_by: [sefa]
+  - id: tobren_owes_salt
+    text: Tobren owes the post salt. The whole island knows it, though only Ilse knows the figure.
+    tags: [mystery, tobren, debt]
+    known_by: residents
+  - id: ilse_wrote_guild
+    text: Two weeks ago Ilse sent a message to the Cord Guild with a runner going inland, and told him it must not wait.
+    tags: [mystery, ilse, guild]
+    known_by: [ilse, odran]
+
+  # Secrets.
+  - id: nell_fragment_found
+    text: Eleven days ago Nell found a cut piece of cord tangled in the eelgrass under the lowest step of the East Jetty, the step the runners call the Gullstep. She has told nobody where it came from.
+    tags: [mystery, nell, fragment]
+    secret: true
+    canary: Gullstep
+    known_by: [nell]
+    reveal: trust(self, player) >= 15
+    stub_topic: where she found something
+  - id: maren_reseal
+    text: Late on the night Teo Mallan arrived, Ilse brought his cord to Maren and said sea water had spoiled the seal. Maren closed it again with a Thrennick hitch without reading it through, but she noticed that the inner knots had been retied by an unpractised hand.
+    tags: [mystery, maren, cords]
+    secret: true
+    canary: Thrennick
+    known_by: [maren, ilse]
+    reveal: trust(self, player) >= 40
+    stub_topic: a cord she sealed
+  - id: maren_fragment_reading
+    text: The knots on Nell's piece of cord belong to the Quellmark series, the one the Cord Guild uses only to announce that a relay is closing.
+    tags: [mystery, maren, fragment, knots]
+    secret: true
+    canary: Quellmark
+    known_by: [maren]
+    reveal: flag(string_fragment_shown)
+    stub_topic: what certain knots say
+  - id: dry_path
+    text: A dry path crosses the marsh, a line of sunken stakes called the Ombrecht stakes that runs from the far end of the saltpans to the mainland. Only the salters use it, and it can be walked at half tide.
+    tags: [mystery, saltpans, marsh]
+    secret: true
+    canary: Ombrecht
+    known_by: [tobren, ilse]
+    reveal: trust(self, player) >= 40
+    stub_topic: a path the salters use
+  - id: tobren_guided_teo
+    text: On the night Teo Mallan arrived, Ilse asked Tobren to take him out by the dry path before anyone could question him. Tobren led him across the marsh before dawn and left him at the village of Harlowen on the mainland. In return Ilse struck Tobren's salt debt from the book.
+    tags: [mystery, tobren, teo]
+    secret: true
+    canary: Harlowen
+    known_by: [tobren, ilse]
+    reveal: trust(self, player) >= 55
+    stub_topic: that night
+  - id: sefa_log_gap
+    text: In the crossing log, Teo Mallan's line, folio K-2213, records his arrival over the Tongue at the evening ebb and no departure. No ebb since has seen him cross back.
+    tags: [mystery, sefa, crossing_log]
+    secret: true
+    canary: folio K-2213
+    known_by: [sefa]
+    reveal: trust(self, player) >= 25
+    stub_topic: a line of the crossing log
+  - id: odran_overheard
+    text: Through the serving hatch between the Galley and the hall, which Odran calls the Haddlehatch, he heard Ilse promise Tobren that his debt would be gone from the book. It was the night Teo Mallan came through.
+    tags: [mystery, odran, debt]
+    secret: true
+    canary: Haddlehatch
+    known_by: [odran]
+    reveal: trust(self, player) >= 40
+    stub_topic: something he heard in the kitchen
+  - id: ilse_original_message
+    text: Teo Mallan's cord said that the Cord Guild will close the Tesmora relay at the end of the season, because the new inland road through Vantrisel leaves the causeway with no traffic, and that the Guild will call in the debts of the post. Ilse opened it, retied the inner knots into a request for money to mend the Tongue, and hid the original knots in the binding of the debt book.
+    tags: [mystery, ilse, cords, guild]
+    secret: true
+    canary: Vantrisel
+    known_by: [ilse]
+    reveal: trust(self, player) >= 50 and flag(string_fragment_shown)
+    stub_topic: Teo's cord
+  - id: ilse_debt_total
+    text: The Tesmora post owes 912 salt-marks to the house of Quorrane. If the Cord Guild calls in its debts, the post cannot pay.
+    tags: [mystery, ilse, debt]
+    secret: true
+    canary: 912 salt-marks
+    known_by: [ilse]
+    reveal: trust(self, player) >= 60
+    stub_topic: the accounts of the post
+  - id: nell_teo_promise
+    text: Teo Mallan promised to bring Nell a runner's whistle from the whistle-maker Pirrewick on his next round.
+    tags: [mystery, nell, teo]
+    secret: true
+    canary: Pirrewick
+    known_by: [nell, odran]
+    reveal: trust(self, player) >= 30
+    stub_topic: a promise of Teo's
+  - id: odran_galley_plan
+    text: Odran is putting his wages aside to sign on as a ship's cook in the port of Brindlecove.
+    tags: [odran, plans]
+    secret: true
+    canary: Brindlecove
+    known_by: [odran]
+    reveal: trust(self, player) >= 45
+    stub_topic: his plans
+  - id: sefa_bell_crack
+    text: The tide bell is cracked from the Corriveen mark on its rim. Sefa strikes it half a beat early to cover the flat note.
+    tags: [sefa, bell]
+    secret: true
+    canary: Corriveen
+    known_by: [sefa]
+    reveal: trust(self, player) >= 45
+    stub_topic: the bell

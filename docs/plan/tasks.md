@@ -388,7 +388,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-025 Formato completo del mundo y su validador
 - [x] T-026 Carga y validación del lore
 - [x] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
-- [ ] T-028 Contenido: lore del misterio
+- [x] T-028 Contenido: lore del misterio
 - [ ] T-029 Contenido: lore común
 - [ ] T-030 Puerto de embeddings y top-k exacto
 - [ ] T-031 Construcción del índice del mundo
@@ -581,9 +581,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `worlddata/lore/mystery.yaml`
 - **No tocar:** el resto de `worlddata/`
 - **Terminado cuando:**
-  - [ ] Los 12 secretos de la biblia con su texto, testigo, dueños, condición y `stub_topic`, y las 8 pistas sin secreto.
-  - [ ] Cada testigo aparece solo en su entrada.
-  - [ ] Tiempo máximo de 4 h.
+  - [x] Los 12 secretos de la biblia con su texto, testigo, dueños, condición y `stub_topic`, y las 8 pistas sin secreto.
+  - [x] Cada testigo aparece solo en su entrada.
+  - [x] Tiempo máximo de 4 h.
 - **Verify:** `go run ./cmd/lorekeep world validate ./worlddata`
 - **Fuera de alcance:** lore común (T-029)
 

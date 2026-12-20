@@ -24,3 +24,7 @@ triggers:
     actor: player
     to: [maren, ilse]
     set_flag: string_fragment_shown
+  - event: fact_shared
+    lore: ilse_original_message
+    to: [player]
+    set_flag: truth_told

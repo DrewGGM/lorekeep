@@ -31,6 +31,8 @@ var (
 const (
 	decisionMaxTokens = 60
 	speechMaxTokens   = 120
+	// turnMinutes is how far a conversational turn moves the clock (AD-3).
+	turnMinutes = 10
 	// maxProposals matches the maxItems that world.DecisionSchema sets.
 	maxProposals = 2
 
@@ -64,13 +66,14 @@ type Deps struct {
 // sessions.
 type Mind struct {
 	world   *world.Definition
+	aliases Aliases
 	llm     llm.Client
 	traceDB *sql.DB
 }
 
 // New returns a Mind over d.
 func New(d Deps) *Mind {
-	return &Mind{world: d.World, llm: d.LLM, traceDB: d.TraceDB}
+	return &Mind{world: d.World, aliases: NewAliases(d.World), llm: d.LLM, traceDB: d.TraceDB}
 }
 
 // TurnInput is the player speaking Text to CharacterID; TurnID is the
@@ -132,6 +135,12 @@ type turnDone struct {
 	TotalMs          int64  `json:"total_ms"`
 }
 
+// step is a state and the events that led to it, observed together (Q-20).
+type step struct {
+	state  world.State
+	events []world.Event
+}
+
 // turn is the work of one Turn call. One span times every stage, so all
 // durations come from the same clock readings.
 type turn struct {
@@ -146,10 +155,11 @@ type turn struct {
 }
 
 // Turn runs the two-phase turn of ADR-0002: a schema-constrained decision,
-// each proposal through world.Apply, state and events persisted in one
-// transaction, then streamed speech that knows the outcome. It emits
-// decision, speech.delta fragments, state and done, in that order. Every
-// turn that gets past the presence check leaves a trace row, failed or not.
+// each proposal through world.Apply, state, events and their observations
+// persisted in one transaction, then streamed speech that knows the outcome,
+// and last the clock advanced by turnMinutes. It emits decision,
+// speech.delta fragments, state and done, in that order. Every turn that
+// gets past the presence check leaves a trace row, failed or not.
 func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, emit func(StreamEvent)) (TurnResult, error) {
 	t := &turn{Mind: m, sess: sess, in: in, emit: emit, span: trace.Start(in.TurnID)}
 	if err := t.begin(ctx); err != nil {
@@ -230,8 +240,9 @@ func (t *turn) begin(ctx context.Context) error {
 	return nil
 }
 
-// decide asks for the decision, applies it and persists the result before
-// emitting it, so the client never sees a change that was not saved.
+// decide asks for the decision, applies it and persists the result, with
+// what each character perceived of the player's line and of every proposal,
+// before emitting it, so the client never sees a change that was not saved.
 func (t *turn) decide(ctx context.Context, shared llm.Message) (Decision, string, error) {
 	who := world.EntityID(t.in.CharacterID)
 	res, err := t.llm.Chat(ctx, llm.ChatRequest{
@@ -253,21 +264,15 @@ func (t *turn) decide(ctx context.Context, shared llm.Message) (Decision, string
 	if !ok {
 		d.Rejected = append(d.Rejected, RejectedProposal{Code: rejSchemaInvalid})
 	}
-	var events []world.Event
-	for _, p := range proposals {
-		next, evs, rej := world.Apply(t.state, p.action(who))
-		if rej != nil {
-			d.Rejected = append(d.Rejected, RejectedProposal{Action: &p, Code: string(rej.Code), Precondition: rej.Precondition})
-			continue
-		}
-		t.state, events = next, append(events, evs...)
-		d.Applied = append(d.Applied, p)
-	}
+	events, steps := t.apply(&d, proposals)
 	// Decision holds only strings, ints and slices of them.
 	raw, _ := json.Marshal(d)
 	t.row.Decision = string(raw)
 	err = t.sess.Tx(ctx, func(tx *sql.Tx) error {
-		return errors.Join(SaveState(tx, t.state, events, t.in.TurnID), session.SaveTurn(tx, t.row))
+		if err := errors.Join(SaveState(tx, t.state, events, t.in.TurnID), session.SaveTurn(tx, t.row)); err != nil {
+			return err
+		}
+		return t.observe(tx, steps)
 	})
 	if err != nil {
 		return Decision{}, "", fmt.Errorf("turn %s: persist decision: %w", t.in.TurnID, err)
@@ -278,6 +283,28 @@ func (t *turn) decide(ctx context.Context, shared llm.Message) (Decision, string
 	}
 	t.emit(StreamEvent{Type: eventDecision, Data: d})
 	return d, mood, nil
+}
+
+// apply runs each proposal through the engine, recording the outcome in d.
+// It returns the engine's events and the steps to observe: the player's
+// line first, then each proposal with the state it left.
+func (t *turn) apply(d *Decision, proposals []Proposal) ([]world.Event, []step) {
+	who := world.EntityID(t.in.CharacterID)
+	var events []world.Event
+	steps := []step{{state: t.state, events: []world.Event{saidEvent(t.state, who, t.in.Text)}}}
+	for _, p := range proposals {
+		next, evs, rej := world.Apply(t.state, p.action(who))
+		if rej != nil {
+			r := RejectedProposal{Action: &p, Code: string(rej.Code), Precondition: rej.Precondition}
+			d.Rejected = append(d.Rejected, r)
+			steps = append(steps, step{state: t.state, events: []world.Event{rejectedEvent(t.state, who, r)}})
+			continue
+		}
+		t.state, events = next, append(events, evs...)
+		steps = append(steps, step{state: next, events: evs})
+		d.Applied = append(d.Applied, p)
+	}
+	return events, steps
 }
 
 func (t *turn) speak(ctx context.Context, msgs []llm.Message) (string, error) {
@@ -298,13 +325,37 @@ func (t *turn) speak(ctx context.Context, msgs []llm.Message) (string, error) {
 	return res.Text, nil
 }
 
-// finish records how the turn ended. A failed turn keeps the effects the
-// engine already persisted (architecture section 12).
+// finish records how the turn ended. A done turn also advances the clock,
+// with the moves of a block boundary it crosses persisted and observed. A
+// failed one keeps what decide persisted, effects and observations, and
+// leaves the clock alone (architecture section 12, Q-23).
 func (t *turn) finish(ctx context.Context, status, speech string) error {
 	t.row.Status, t.row.Speech = status, speech
-	err := t.sess.Tx(ctx, func(tx *sql.Tx) error { return session.SaveTurn(tx, t.row) })
+	next, ticked := t.state, []world.Event(nil)
+	if status == statusDone {
+		next, ticked = world.Tick(t.state, turnMinutes)
+	}
+	err := t.sess.Tx(ctx, func(tx *sql.Tx) error {
+		if err := session.SaveTurn(tx, t.row); err != nil || status != statusDone {
+			return err
+		}
+		if err := SaveState(tx, next, ticked, t.in.TurnID); err != nil {
+			return err
+		}
+		return t.observe(tx, []step{{state: next, events: ticked}})
+	})
 	if err != nil {
 		return fmt.Errorf("turn %s: finish: %w", t.in.TurnID, err)
+	}
+	t.state = next
+	return nil
+}
+
+func (t *turn) observe(tx *sql.Tx, steps []step) error {
+	for _, st := range steps {
+		if err := Observe(tx, st.state, st.events, t.aliases); err != nil {
+			return err
+		}
 	}
 	return nil
 }

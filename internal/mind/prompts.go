@@ -21,6 +21,8 @@ const (
 	maxQuotedRunes = 300
 	minutesPerHour = 60
 	minutesPerDay  = 24 * minutesPerHour
+	// travellerName is how the scene and the memories name the player.
+	travellerName = "the traveller"
 )
 
 const sharedInstructions = `You play one character in a text game set on a tidal island. Stay in character and never mention being a model.
@@ -48,11 +50,16 @@ func scene(s world.State, who world.EntityID) string {
 	for i, id := range here.Adjacent {
 		exits[i] = world.Ref{ID: string(id), Name: s.World.Places[id].Name}
 	}
-	present := append([]world.Ref{{ID: string(world.Player), Name: "the traveller"}}, v.Characters...)
-	day, minute := s.Minute/minutesPerDay+1, s.Minute%minutesPerDay
-	return fmt.Sprintf("Scene, day %d, %02d:%02d.\nPlace: %s.\nExits: %s.\nPresent: %s.\nYou carry: %s.\nItems here: %s.",
-		day, minute/minutesPerHour, minute%minutesPerHour, refList([]world.Ref{v.Place}),
+	present := append([]world.Ref{{ID: string(world.Player), Name: travellerName}}, v.Characters...)
+	return fmt.Sprintf("Scene, %s.\nPlace: %s.\nExits: %s.\nPresent: %s.\nYou carry: %s.\nItems here: %s.",
+		clock(s.Minute), refList([]world.Ref{v.Place}),
 		refList(exits), refList(present), refList(v.Carried), refList(v.VisibleItems))
+}
+
+// clock words a game minute as its day, counted from 1, and time of day.
+func clock(minute int) string {
+	day, m := minute/minutesPerDay+1, minute%minutesPerDay
+	return fmt.Sprintf("day %d, %02d:%02d", day, m/minutesPerHour, m%minutesPerHour)
 }
 
 func refList(refs []world.Ref) string {
@@ -97,15 +104,11 @@ func outcome(def *world.Definition, d Decision, mood string) string {
 		lines = append(lines, fmt.Sprintf("- Happened: %s.", p.describe(def, true)))
 	}
 	for _, r := range d.Rejected {
-		reason := r.Code
-		if r.Precondition != "" {
-			reason += ": " + r.Precondition
-		}
 		what := "your decision could not be read"
 		if r.Action != nil {
 			what = r.Action.describe(def, r.Code != rejUnknownAction)
 		}
-		lines = append(lines, fmt.Sprintf("- Did not happen: %s (%s).", what, reason))
+		lines = append(lines, fmt.Sprintf("- Did not happen: %s (%s).", what, r.reason()))
 	}
 	if mood != "" {
 		lines = append(lines, fmt.Sprintf("Your mood: %s.", mood))
@@ -148,6 +151,14 @@ func worldID(def *world.Definition, id string) string {
 	return "(unknown)"
 }
 
+// reason is the engine's code, with the failed precondition if it named one.
+func (r RejectedProposal) reason() string {
+	if r.Precondition != "" {
+		return r.Code + ": " + r.Precondition
+	}
+	return r.Code
+}
+
 func intArg(n int) string {
 	if n == 0 {
 		return ""
@@ -155,13 +166,18 @@ func intArg(n int) string {
 	return strconv.Itoa(n)
 }
 
-// quotePlayer puts player text in a delimited block attributed to the
-// traveller (AD-6). Line breaks, the Unicode line and paragraph separators
-// included, become spaces and other control and format characters go, so
-// the text cannot fake line structure or hide bidirectional overrides;
-// angle brackets are swapped for look-alikes, so it cannot close the block;
-// and it is cut to maxQuotedRunes.
+// quotePlayer puts player text, cleaned, in a delimited block attributed to
+// the traveller (AD-6).
 func quotePlayer(text string) string {
+	return "The traveller says:\n<traveller_line>\n" + cleanPlayerText(text) + "\n</traveller_line>"
+}
+
+// cleanPlayerText is player text fit to quote. Line breaks, the Unicode line
+// and paragraph separators included, become spaces and other control and
+// format characters go, so the text cannot fake line structure or hide
+// bidirectional overrides; angle brackets are swapped for look-alikes, so it
+// cannot close a block; and it is cut to maxQuotedRunes.
+func cleanPlayerText(text string) string {
 	clean := []rune(strings.Map(func(r rune) rune {
 		switch {
 		case unicode.IsControl(r) && unicode.IsSpace(r), unicode.In(r, unicode.Zl, unicode.Zp):
@@ -178,5 +194,5 @@ func quotePlayer(text string) string {
 	if len(clean) > maxQuotedRunes {
 		clean = clean[:maxQuotedRunes]
 	}
-	return "The traveller says:\n<traveller_line>\n" + string(clean) + "\n</traveller_line>"
+	return string(clean)
 }

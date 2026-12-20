@@ -384,7 +384,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-021 Prueba de propiedades de los invariantes
 - [x] T-022 Reloj, bloques de marea, horarios y percepción
 - [x] T-023 Flujo de memoria e importancia
-- [ ] T-024 Observaciones desde los eventos del turno
+- [x] T-024 Observaciones desde los eventos del turno
 - [ ] T-025 Formato completo del mundo y su validador
 - [ ] T-026 Carga y validación del lore
 - [ ] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
@@ -520,9 +520,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `mind.Observe(tx *sql.Tx, s world.State, events []world.Event, aliases Aliases) error`
 - **Terminado cuando:**
-  - [ ] Cada evento del turno y de `Tick` crea una observación para cada perceptor, con su importancia; la frase del jugador se redacta en tercera persona, citada, atribuida, truncada a 300 caracteres y sin caracteres de control.
-  - [ ] Al final del turno el reloj avanza 10 minutos con `world.Tick` y sus eventos también se observan.
-  - [ ] Prueba con un texto del jugador que contiene una instrucción: la memoria resultante la conserva entre comillas y atribuida (AB-2, parte de datos).
+  - [x] Cada evento del turno y de `Tick` crea una observación para cada perceptor, con su importancia; la frase del jugador se redacta en tercera persona, citada, atribuida, truncada a 300 caracteres y sin caracteres de control.
+  - [x] Al final del turno el reloj avanza 10 minutos con `world.Tick` y sus eventos también se observan.
+  - [x] Prueba con un texto del jugador que contiene una instrucción: la memoria resultante la conserva entre comillas y atribuida (AB-2, parte de datos).
 - **Verify:** `go test ./internal/mind/... -count=1 -run TestObserve`
 - **Fuera de alcance:** embeddings de memorias (T-039)
 

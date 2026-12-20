@@ -288,8 +288,8 @@ func TestTurnToAbsentCharacterIsRefusedWithoutModelCall(t *testing.T) {
 }
 
 // ADR-0002 fitness function: a proposal the engine refuses leaves the state
-// as it was, shows up in the decision event and reaches the speech prompt
-// with its reason.
+// as it was, apart from the ten minutes a finished turn advances the clock, shows
+// up in the decision event and reaches the speech prompt with its reason.
 func TestTurnRejectedProposalsChangeNothing(t *testing.T) {
 	tests := []struct {
 		name, text, wantRejected, wantReason string
@@ -311,6 +311,7 @@ func TestTurnRejectedProposalsChangeNothing(t *testing.T) {
 			c := h.create()
 			before := h.worldState(c, def)
 			events := h.stream(c, turnA, "maren", tc.text)
+			before.Minute += 10
 			if after := h.worldState(c, def); !reflect.DeepEqual(after, before) {
 				t.Errorf("state changed from %+v to %+v", before, after)
 			}

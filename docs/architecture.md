@@ -575,10 +575,10 @@ Códigos: `INPUT_TOO_LONG` (400), `INVALID_REQUEST` (400), `UNAUTHORIZED` (401),
 | Punto | Turnos (`POST /turns`) | Acciones del jugador (`POST /actions`) |
 |---|---|---|
 | Clave | `turn_id`, UUID que genera el cliente | Cabecera `Idempotency-Key`, UUID |
-| Almacén | Tabla `turn` de la sesión, escrita en la misma transacción que los efectos del motor | Columna `turn_id` de `world_event` con prefijo `act:` |
+| Almacén | Tabla `turn` de la sesión, escrita en la misma transacción que los efectos del motor | Tabla `player_action` con la respuesta guardada, en la misma transacción que los efectos; los eventos llevan en `world_event.turn_id` la clave con prefijo `act:` |
 | Vigencia | La vida de la sesión | La vida de la sesión |
 | Repetición | Misma clave y mismo cuerpo: se devuelve el resultado guardado como JSON, sin flujo y sin llamar al modelo. Misma clave y cuerpo distinto: 409 `TURN_ID_CONFLICT` | Igual |
-| En vuelo | Segundo envío mientras el primero corre: 409 `TURN_IN_PROGRESS` | Las acciones son instantáneas; se serializan por sesión |
+| En vuelo | Segundo envío mientras el primero corre: 409 `TURN_IN_PROGRESS` | Comparten el cerrojo de los turnos: una acción o un turno que llega mientras otro se atiende recibe 409 `TURN_IN_PROGRESS`, también la repetición de una acción guardada |
 
 Un turno que falla después de que el motor aplicó acciones queda como `failed` con sus efectos persistidos y visibles en `state`; no se revierte ni se reintenta solo. El cliente muestra el cambio de estado y un aviso de que el personaje no llegó a responder.
 

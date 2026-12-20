@@ -236,3 +236,36 @@ func argsOf[T any](rows []T, args func(T) []any) [][]any {
 	}
 	return out
 }
+
+// ActionRow is the stored reply to a player action: the HTTP status and the
+// JSON body sent, under the action's Idempotency-Key.
+type ActionRow struct {
+	Key, BodyHash string
+	Status        int
+	Response      string
+}
+
+// SaveAction stores the reply to a player action. A key is stored once.
+func SaveAction(tx *sql.Tx, a ActionRow) error {
+	_, err := tx.Exec(`INSERT INTO player_action (key, body_hash, status, response) VALUES (?, ?, ?, ?)`,
+		a.Key, a.BodyHash, a.Status, a.Response)
+	if err != nil {
+		return fmt.Errorf("save action %s: %w", a.Key, err)
+	}
+	return nil
+}
+
+// GetAction reads the stored reply to the action with key; the boolean is
+// false if there is none.
+func GetAction(tx *sql.Tx, key string) (ActionRow, bool, error) {
+	a := ActionRow{Key: key}
+	err := tx.QueryRow(`SELECT body_hash, status, response FROM player_action WHERE key = ?`, key).
+		Scan(&a.BodyHash, &a.Status, &a.Response)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return ActionRow{}, false, nil
+	case err != nil:
+		return ActionRow{}, false, fmt.Errorf("get action %s: %w", key, err)
+	}
+	return a, true, nil
+}

@@ -36,6 +36,9 @@ type Deps struct {
 
 type server struct {
 	Deps
+	// aliases name the world's entities for the observations of player
+	// actions.
+	aliases mind.Aliases
 }
 
 // New returns the handler for every /v1 route. A request with a method or
@@ -43,11 +46,12 @@ type server struct {
 // requests that change something are refused: without CORS a foreign page
 // cannot read the reply, but a form-like POST would still create sessions.
 func New(d Deps) http.Handler {
-	s := &server{Deps: d}
+	s := &server{Deps: d, aliases: mind.NewAliases(d.World)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/sessions", s.createSession)
 	mux.HandleFunc("GET /v1/sessions/{id}/state", s.withSession(s.getState))
 	mux.HandleFunc("DELETE /v1/sessions/{id}", s.withSession(s.deleteSession))
+	mux.HandleFunc("POST /v1/sessions/{id}/actions", s.withSession(s.createAction))
 	mux.HandleFunc("POST /v1/sessions/{id}/turns", s.withSession(s.createTurn))
 	mux.HandleFunc("GET /v1/sessions/{id}/turns/{turn_id}", s.withSession(s.getTurn))
 	mux.HandleFunc("GET /v1/health", s.health)

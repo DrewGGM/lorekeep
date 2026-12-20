@@ -393,7 +393,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [ ] T-030 Puerto de embeddings y top-k exacto
 - [x] T-031 Construcción del índice del mundo
 - [x] T-032 Grafo de relaciones
-- [ ] T-033 Acciones deterministas del jugador
+- [x] T-033 Acciones deterministas del jugador
 
 ---
 ### T-017 · Idempotencia y turno en curso   size:M  risk:HIGH
@@ -657,9 +657,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `api/openapi.yaml`, `internal/api/actions.go`, `internal/api/actions_test.go`, `internal/session/worldstate.go`
 - **No tocar:** `internal/world/**`, `internal/mind/turn.go`
 - **Terminado cuando:**
-  - [ ] `POST /v1/sessions/{id}/actions` con `move_to`, `take_item`, `give_item`, `wait`; aplicada: 200 `{applied, events, state}`; rechazada: 409 `ACTION_REJECTED` con el código del motor.
-  - [ ] `Idempotency-Key` obligatoria; repetición con el mismo cuerpo devuelve el mismo resultado sin aplicar dos veces; cuerpo distinto, 409 `TURN_ID_CONFLICT`.
-  - [ ] Las acciones de una sesión se serializan con el mismo cerrojo que los turnos.
+  - [x] `POST /v1/sessions/{id}/actions` con `move_to`, `take_item`, `give_item`, `wait`; aplicada: 200 `{applied, events, state}`; rechazada: 409 `ACTION_REJECTED` con el código del motor.
+  - [x] `Idempotency-Key` obligatoria; repetición con el mismo cuerpo devuelve el mismo resultado sin aplicar dos veces; cuerpo distinto, 409 `TURN_ID_CONFLICT`.
+  - [x] Las acciones de una sesión se serializan con el mismo cerrojo que los turnos.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run TestActions`
 - **Fuera de alcance:** botones en el cliente (T-072)
 

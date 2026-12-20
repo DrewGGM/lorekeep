@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 
 	"lorekeep/internal/mind"
@@ -55,8 +56,7 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request, sess *sessio
 	var busy session.TurnInProgressError
 	switch {
 	case errors.As(err, &busy):
-		writeError(w, http.StatusConflict, codeTurnInProgress, "A turn is already running for this session.",
-			map[string]any{fieldTurnID: busy.Running})
+		sessionBusy(w, busy)
 		return
 	case errors.Is(err, session.ErrTurnIDConflict):
 		writeError(w, http.StatusConflict, codeTurnIDConflict, msgTurnIDConflict, nil)
@@ -74,6 +74,18 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request, sess *sessio
 	if _, err := s.Mind.Turn(r.Context(), sess, in, stream.send); err != nil {
 		turnFailed(w, r, stream, err)
 	}
+}
+
+// sessionBusy answers a request that found the session lock taken. A turn is
+// named by its turn_id; an action holds the lock under a name that is no
+// turn, so it is not given.
+func sessionBusy(w http.ResponseWriter, busy session.TurnInProgressError) {
+	if strings.HasPrefix(busy.Running, actionPrefix) {
+		writeError(w, http.StatusConflict, codeTurnInProgress, "An action is being applied for this session.", nil)
+		return
+	}
+	writeError(w, http.StatusConflict, codeTurnInProgress, "A turn is already running for this session.",
+		map[string]any{fieldTurnID: busy.Running})
 }
 
 // turnFailed reports err with its own status while nothing was streamed,

@@ -129,13 +129,12 @@ paths:
         `TurnEvent`: the SSE `event` field is its `event` and the SSE `data`
         field is its `data` serialized as JSON.
 
-        One turn per session runs at a time; another one meanwhile is
-        `TURN_IN_PROGRESS`. A `turn_id` the session already used is
-        `TURN_ID_CONFLICT`, so a retry never runs the model or the engine
-        twice. From T-017 (`x-available-from`), resending a finished
+        One turn per session runs at a time; another one meanwhile, or the
+        same `turn_id` while it still runs, is `TURN_IN_PROGRESS`. A retry
+        never runs the model or the engine twice: resending a finished
         `turn_id` with the same body returns the stored result as JSON
-        without streaming or calling the model, and only a different body
-        is `TURN_ID_CONFLICT`.
+        without streaming, and with a different body it is
+        `TURN_ID_CONFLICT`.
       tags: [turns]
       requestBody:
         required: true
@@ -149,7 +148,7 @@ paths:
               text: Good evening. Is the causeway open tonight?
       responses:
         '200':
-          description: Turn stream, or (from T-017) the stored result when the turn was already processed.
+          description: Turn stream, or the stored result when the turn was already processed.
           content:
             text/event-stream:
               schema:
@@ -217,7 +216,7 @@ paths:
         '404':
           $ref: '#/components/responses/SessionNotFound'
         '409':
-          description: The character is elsewhere, a turn is running, or the `turn_id` was already used.
+          description: The character is elsewhere, a turn is running, or the `turn_id` was already used with a different body.
           content:
             application/json:
               schema:
@@ -281,11 +280,9 @@ paths:
     get:
       operationId: getTurn
       summary: Get a stored turn
-      x-available-from: T-017
       description: |
         The persisted result of a turn, including turns that failed after
-        the engine applied actions. Not served before T-017: until then the
-        path answers 404 `ROUTE_NOT_FOUND`.
+        the engine applied actions.
       tags: [turns]
       responses:
         '200':

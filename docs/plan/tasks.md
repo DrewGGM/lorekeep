@@ -360,7 +360,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 
 Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 
-- [ ] T-017 Idempotencia y turno en curso
+- [x] T-017 Idempotencia y turno en curso
 - [ ] T-018 Entregar y tomar objetos
 - [ ] T-019 Gramática de reglas, acceso y disparadores
 - [ ] T-020 Confianza, compartir lore, compromisos y esperar
@@ -389,10 +389,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
   - *Consume:* `session.SaveTurn`, `session.GetTurn`
   - *Produce:* `(*Session) BeginTurn(ctx context.Context, turnID, bodyHash string) (*TurnRow, error)` (devuelve la fila guardada si ya terminó con el mismo cuerpo) · `session.ErrTurnInProgress` · `session.ErrTurnIDConflict` · `GET /v1/sessions/{id}/turns/{turn_id}`
 - **Terminado cuando:**
-  - [ ] Segundo turno con otro identificador mientras uno corre: 409 `TURN_IN_PROGRESS`.
-  - [ ] Mismo identificador y mismo cuerpo ya terminado: resultado guardado como JSON, sin flujo y sin llamar al simulado; el contador de turnos no cambia.
-  - [ ] Mismo identificador y cuerpo distinto: 409 `TURN_ID_CONFLICT`.
-  - [ ] Propiedad de idempotencia de testing-strategy §2 con `rapid`.
+  - [x] Segundo turno con otro identificador mientras uno corre: 409 `TURN_IN_PROGRESS`.
+  - [x] Mismo identificador y mismo cuerpo ya terminado: resultado guardado como JSON, sin flujo y sin llamar al simulado; el contador de turnos no cambia.
+  - [x] Mismo identificador y cuerpo distinto: 409 `TURN_ID_CONFLICT`.
+  - [x] Propiedad de idempotencia de testing-strategy §2 con `rapid`.
 - **Verify:** `go test ./internal/session/... -count=1 -run 'TestBeginTurn' && go test -tags=integration ./internal/api/... -count=1 -run 'TestTurnIdempotency|TestTurnInProgress'`
 - **Fuera de alcance:** idempotencia de acciones del jugador (T-033)
 - **Riesgo → mitigación:** carrera entre dos peticiones simultáneas → cerrojo por sesión en memoria además del estado `running` en la tabla; prueba con dos gorutinas.

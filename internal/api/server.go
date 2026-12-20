@@ -12,7 +12,6 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-	"sync"
 
 	"lorekeep/internal/mind"
 	"lorekeep/internal/session"
@@ -37,10 +36,6 @@ type Deps struct {
 
 type server struct {
 	Deps
-	// running maps a session identifier to the turn it is running. A turn
-	// reads the state when it starts and writes it back whole, so a second
-	// turn of the same session at the same time would lose one of the two.
-	running sync.Map
 }
 
 // New returns the handler for every /v1 route. A request with a method or
@@ -54,6 +49,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /v1/sessions/{id}/state", s.withSession(s.getState))
 	mux.HandleFunc("DELETE /v1/sessions/{id}", s.withSession(s.deleteSession))
 	mux.HandleFunc("POST /v1/sessions/{id}/turns", s.withSession(s.createTurn))
+	mux.HandleFunc("GET /v1/sessions/{id}/turns/{turn_id}", s.withSession(s.getTurn))
 	mux.HandleFunc("GET /v1/health", s.health)
 	mux.HandleFunc("/v1/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, codeRouteNotFound, "No such route.", nil)

@@ -61,10 +61,15 @@ type Store struct {
 	open map[string]*Session
 }
 
-// Session is one open per-session database.
+// Session is one open per-session database. The store hands out one
+// Session per identifier, so its turn lock covers every request of the
+// session.
 type Session struct {
 	id string
 	db *sql.DB
+	// turnMu guards running, the turn holding the session (turns.go).
+	turnMu  sync.Mutex
+	running string
 }
 
 // OpenStore opens or creates the data directory layout and app.db.

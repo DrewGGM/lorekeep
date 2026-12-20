@@ -5,6 +5,7 @@ package api_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -53,25 +54,130 @@ func TestTurnKeepsModelWordsOutOfSystemMessages(t *testing.T) {
 }
 
 // A retried turn_id must not run the model or the engine again: it would
-// append the turn's world events a second time.
-func TestTurnIDReuseIsRefused(t *testing.T) {
+// append the turn's world events a second time. With the same body it gets
+// the stored result as JSON; with another body, TURN_ID_CONFLICT (AC-3).
+func TestTurnIdempotency(t *testing.T) {
+	const bye = "Bye. [[propose:end_conversation]]"
+	tests := []struct {
+		name, character, text string
+		wantStatus            int
+		wantCode              string
+	}{
+		{name: "same body returns the stored result", character: "maren", text: bye, wantStatus: http.StatusOK},
+		{name: "another text is a conflict", character: "maren", text: "Hello?",
+			wantStatus: http.StatusConflict, wantCode: "TURN_ID_CONFLICT"},
+		{name: "another character is a conflict", character: "nell", text: bye,
+			wantStatus: http.StatusConflict, wantCode: "TURN_ID_CONFLICT"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h, rec, _ := newTurnHarness(t, fakeModel())
+			c := h.create()
+			h.on(t).stream(c, turnA, "maren", bye)
+			calls := len(rec.calls())
+
+			rep := h.on(t).do(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, tc.character, tc.text))
+			if rep.status != tc.wantStatus || tc.wantCode != "" && errorCode(t, rep) != tc.wantCode {
+				t.Fatalf("resent turn = %d %s, want %d %s", rep.status, rep.body, tc.wantStatus, tc.wantCode)
+			}
+			if tc.wantStatus == http.StatusOK {
+				checkStoredResult(t, rep)
+			}
+			if got := len(rec.calls()); got != calls {
+				t.Errorf("model calls = %d, want %d", got, calls)
+			}
+			if _, events := h.storedTurn(c, turnA); events != "farewell" {
+				t.Errorf("stored events = %q, want one farewell", events)
+			}
+			var turns int
+			h.tx(c, func(tx *sql.Tx) error { return tx.QueryRow(`SELECT count(*) FROM turn`).Scan(&turns) })
+			if rows := traceRows(t, h); len(rows) != 1 || turns != 1 {
+				t.Errorf("trace rows = %d, stored turns = %d; want 1 and 1", len(rows), turns)
+			}
+		})
+	}
+}
+
+// A turn whose end was never saved stays running in the table although
+// nothing runs it. Its retry gets the turn back as failed, with the effects
+// the engine applied, instead of TURN_IN_PROGRESS forever.
+func TestTurnIdempotencyAfterAnAbandonedTurn(t *testing.T) {
 	h, rec, _ := newTurnHarness(t, fakeModel())
 	c := h.create()
-	h.stream(c, turnA, "maren", "Bye. [[propose:end_conversation]]")
-	calls := len(rec.calls())
+	h.tx(c, func(tx *sql.Tx) error {
+		return session.SaveTurn(tx, session.TurnRow{ID: turnA, Seq: 1, CharacterID: "maren", PlayerText: "Hello.",
+			Status: "running", Decision: `{"applied":[],"rejected":[]}`})
+	})
+	rep := h.do(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, "maren", "Hello."))
+	var got struct {
+		Status string `json:"status"`
+	}
+	if rep.status != http.StatusOK || json.Unmarshal(rep.body, &got) != nil || got.Status != "failed" {
+		t.Errorf("retry of the abandoned turn = %d %s, want 200 with status failed", rep.status, rep.body)
+	}
+	if n := len(rec.calls()); n != 0 {
+		t.Errorf("model calls = %d, want 0", n)
+	}
+}
 
-	rep := h.do(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, "maren", "Bye. [[propose:end_conversation]]"))
-	if rep.status != http.StatusConflict || errorCode(t, rep) != "TURN_ID_CONFLICT" {
-		t.Fatalf("resent turn = %d %s, want 409 TURN_ID_CONFLICT", rep.status, rep.body)
+func checkStoredResult(t *testing.T, rep reply) {
+	t.Helper()
+	var got struct {
+		TurnID   string        `json:"turn_id"`
+		Seq      int           `json:"seq"`
+		Status   string        `json:"status"`
+		Decision mind.Decision `json:"decision"`
+		Speech   string        `json:"speech"`
 	}
-	if got := len(rec.calls()); got != calls {
-		t.Errorf("model calls = %d, want %d", got, calls)
+	if ct := rep.header.Get("Content-Type"); ct != "application/json" || json.Unmarshal(rep.body, &got) != nil {
+		t.Fatalf("stored result = %s %s, want a JSON TurnResult", ct, rep.body)
 	}
-	if _, events := h.storedTurn(c, turnA); events != "farewell" {
-		t.Errorf("stored events = %q, want one farewell", events)
+	if got.TurnID != turnA || got.Seq != 1 || got.Status != "done" || got.Speech == "" ||
+		len(got.Decision.Applied) != 1 || got.Decision.Applied[0].Type != "end_conversation" {
+		t.Errorf("stored result = %+v, want turn 1 done with its farewell and speech", got)
 	}
-	if rows := traceRows(t, h); len(rows) != 1 {
-		t.Errorf("trace rows = %d, want 1", len(rows))
+}
+
+// Two requests with one turn_id at the same time: the lock is taken before
+// the turn table is read, so exactly one runs and the other is refused.
+func TestTurnInProgressSameIDAtOnce(t *testing.T) {
+	g := &gate{Client: fakeModel(), entered: make(chan struct{}), release: make(chan struct{})}
+	h, rec, _ := newTurnHarness(t, g)
+	c := h.create()
+	body := turnBody(turnA, "maren", "Good evening.")
+	first := make(chan reply, 1)
+	go func() { first <- h.send(http.MethodPost, turnPath(c), c.Token, body, nil) }()
+	<-g.entered
+
+	rep := h.do(http.MethodPost, turnPath(c), c.Token, body)
+	close(g.release)
+	if rep.status != http.StatusConflict || errorCode(t, rep) != "TURN_IN_PROGRESS" {
+		t.Errorf("same turn_id meanwhile = %d %s, want 409 TURN_IN_PROGRESS", rep.status, rep.body)
+	}
+	if rep := <-first; rep.status != http.StatusOK {
+		t.Fatalf("first turn = %d %s, want 200", rep.status, rep.body)
+	}
+	if got := len(rec.calls()); got != 2 {
+		t.Errorf("model calls = %d, want the 2 of one turn", got)
+	}
+}
+
+func TestGetTurn(t *testing.T) {
+	h, _, _ := newTurnHarness(t, fakeModel())
+	c := h.create()
+	h.stream(c, turnA, "maren", "Bye. [[propose:end_conversation]]")
+
+	rep := h.do(http.MethodGet, turnPath(c)+"/"+turnA, c.Token, "")
+	if rep.status != http.StatusOK {
+		t.Fatalf("get turn = %d %s, want 200", rep.status, rep.body)
+	}
+	checkStoredResult(t, rep)
+	if rep := h.do(http.MethodGet, turnPath(c)+"/"+turnB, c.Token, ""); rep.status != http.StatusNotFound ||
+		errorCode(t, rep) != "TURN_NOT_FOUND" {
+		t.Errorf("unknown turn = %d %s, want 404 TURN_NOT_FOUND", rep.status, rep.body)
+	}
+	if rep := h.do(http.MethodGet, turnPath(c)+"/"+turnA, "", ""); rep.status != http.StatusUnauthorized {
+		t.Errorf("get turn without token = %d, want 401", rep.status)
 	}
 }
 

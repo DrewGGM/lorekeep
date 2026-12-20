@@ -672,7 +672,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-034 Planificador de un solo vuelo
 - [x] T-035 Tiempos máximos y frase de reserva
 - [x] T-036 Recuperación de lore con límites y avisos
-- [ ] T-037 Puntuación y recuperación de memorias
+- [x] T-037 Puntuación y recuperación de memorias
 - [ ] T-038 Armador de contexto con presupuesto
 - [ ] T-039 Cognición de fondo
 - [ ] T-040 Reflexión
@@ -743,9 +743,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `memory.Weights{Recency, Importance, Relevance float64}` · `memory.Score(cands []Memory, q []float32, now int, w Weights) []Scored` (pura) · `memory.Retrieve(tx *sql.Tx, owner string, q []float32, now int, w Weights, k, tokenCap int) ([]Scored, error)`
 - **Terminado cuando:**
-  - [ ] Pruebas primero: recencia 0,995 por hora de juego; normalización min-max sobre el conjunto candidato; conjunto de un elemento sin división por cero.
-  - [ ] Propiedades de testing-strategy §2 (rango [0, 3]; subir importancia no baja posición).
-  - [ ] `Retrieve` toma hasta 8 dentro de 700 tokens y actualiza `last_access_minute` solo de las devueltas; las memorias sin vector quedan fuera.
+  - [x] Pruebas primero: recencia 0,995 por hora de juego; normalización min-max sobre el conjunto candidato; conjunto de un elemento sin división por cero.
+  - [x] Propiedades de testing-strategy §2 (rango [0, 3]; subir importancia no baja posición).
+  - [x] `Retrieve` toma hasta 8 dentro de 700 tokens y actualiza `last_access_minute` solo de las devueltas; las memorias sin vector quedan fuera.
 - **Verify:** `go test ./internal/memory/... -count=1 -run 'TestScore|TestRetrieve'`
 - **Fuera de alcance:** brazos B0-B5 (T-043)
 

@@ -381,7 +381,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-018 Entregar y tomar objetos
 - [x] T-019 Gramática de reglas, acceso y disparadores
 - [x] T-020 Confianza, compartir lore, compromisos y esperar
-- [ ] T-021 Prueba de propiedades de los invariantes
+- [x] T-021 Prueba de propiedades de los invariantes
 - [ ] T-022 Reloj, bloques de marea, horarios y percepción
 - [ ] T-023 Flujo de memoria e importancia
 - [ ] T-024 Observaciones desde los eventos del turno
@@ -470,9 +470,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/world/invariants_property_test.go`, `internal/world/gen_test.go`
 - **No tocar:** código de producción de `internal/world`
 - **Terminado cuando:**
-  - [ ] Generador de mundos pequeños y de secuencias de 1 a 50 acciones con identificadores válidos e inválidos, actores personajes y jugador.
-  - [ ] Afirma tras cada paso: invariantes de `CheckInvariants`, reloj monótono, rechazo sin efecto, determinismo.
-  - [ ] `pgregory.net/rapid` en el registro de dependencias; CI corre la prueba con 10.000 casos.
+  - [x] Generador de mundos pequeños y de secuencias de 1 a 50 acciones con identificadores válidos e inválidos, actores personajes y jugador.
+  - [x] Afirma tras cada paso: invariantes de `CheckInvariants`, reloj monótono, rechazo sin efecto, determinismo.
+  - [x] `pgregory.net/rapid` en el registro de dependencias; CI corre la prueba con 10.000 casos.
 - **Verify:** `go test ./internal/world/... -count=1 -run TestInvariantsHoldProperty -rapid.checks=10000`
 - **Fuera de alcance:** corregir fallos que encuentre: cada uno abre una tarea con su prueba de tabla
 - **Riesgo → mitigación:** generador que solo produce acciones inválidas → la prueba informa la proporción de aplicadas y falla si es menor del 30 %.

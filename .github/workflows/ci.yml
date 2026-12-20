@@ -68,6 +68,10 @@ jobs:
       - run: pnpm -C web install --frozen-lockfile
       - run: go install github.com/go-task/task/v3/cmd/task@${{ env.TASK_VERSION }}
       - run: task test
+      # FF-8: the invariants property at the size quality-baseline sets.
+      - run: go test ./internal/world/... -count=1 -run TestInvariantsHoldProperty -rapid.checks=10000
+        # bash on every runner: PowerShell can split a dotted flag in two.
+        shell: bash
 
   race:
     runs-on: ubuntu-latest

@@ -670,7 +670,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 ## M3 — Memoria medida (objetivo 2027-01-31)
 
 - [x] T-034 Planificador de un solo vuelo
-- [ ] T-035 Tiempos máximos y frase de reserva
+- [x] T-035 Tiempos máximos y frase de reserva
 - [ ] T-036 Recuperación de lore con límites y avisos
 - [ ] T-037 Puntuación y recuperación de memorias
 - [ ] T-038 Armador de contexto con presupuesto
@@ -709,9 +709,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/mind/turn.go`, `internal/mind/fallback.go`, `internal/api/turns_test.go`
 - **No tocar:** `internal/llm/**`
 - **Terminado cuando:**
-  - [ ] Decisión > 4 s: se cancela, el jugador recibe una frase de reserva de la tarjeta del personaje, el estado no cambia, la traza marca `timeout` (AC-10, con `[[delay:5000]]`).
-  - [ ] Turno > 12 s: se corta el habla con `error`; lo aplicado queda aplicado; turno `failed`; sin reintento.
-  - [ ] La elección de la frase de reserva es determinista (semilla y número de turno).
+  - [x] Decisión > 4 s: se cancela, el jugador recibe una frase de reserva de la tarjeta del personaje, el estado no cambia, la traza marca `timeout` (AC-10, con `[[delay:5000]]`).
+  - [x] Turno > 12 s: se corta el habla con `error`; lo aplicado queda aplicado; turno `failed`; sin reintento.
+  - [x] La elección de la frase de reserva es determinista (semilla y número de turno).
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run 'TestDecisionTimeout|TestTurnTimeout'`
 - **Fuera de alcance:** circuito del proveedor alojado (T-041)
 

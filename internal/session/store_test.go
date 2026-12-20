@@ -124,7 +124,7 @@ func TestOpenWithIssuedTokenAfterRestart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenStore: %v", err)
 	}
-	sess, token, err := first.Create(context.Background(), session.CreateOpts{Mode: "local"})
+	sess, token, err := first.Create(context.Background(), session.CreateOpts{Mode: "local", Seed: 7})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -135,8 +135,8 @@ func TestOpenWithIssuedTokenAfterRestart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if got.ID() != sess.ID() {
-		t.Errorf("ID = %q, want %q", got.ID(), sess.ID())
+	if got.ID() != sess.ID() || got.Seed() != 7 || sess.Seed() != 7 {
+		t.Errorf("ID, Seed = %q, %d; want %q, 7 after a restart as at creation", got.ID(), got.Seed(), sess.ID())
 	}
 }
 

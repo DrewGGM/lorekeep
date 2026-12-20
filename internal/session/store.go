@@ -67,6 +67,9 @@ type Store struct {
 type Session struct {
 	id string
 	db *sql.DB
+	// seed is the session's seed from the registry, which makes choices
+	// such as a fallback line repeatable.
+	seed int64
 	// turnMu guards running, the turn holding the session (turns.go).
 	turnMu  sync.Mutex
 	running string
@@ -106,7 +109,7 @@ func (s *Store) Create(ctx context.Context, opts CreateOpts) (*Session, string, 
 	if err != nil {
 		return nil, "", errors.Join(fmt.Errorf("register session %s: %w", id, err), db.Close(), s.removeFiles(id))
 	}
-	sess := &Session{id: id, db: db}
+	sess := &Session{id: id, db: db, seed: opts.Seed}
 	s.mu.Lock()
 	s.open[id] = sess
 	s.mu.Unlock()
@@ -117,8 +120,11 @@ func (s *Store) Create(ctx context.Context, opts CreateOpts) (*Session, string, 
 // The path is built only from identifiers found in the registry, which this
 // package generated, so a hostile id never reaches the file system.
 func (s *Store) Open(ctx context.Context, id, token string) (*Session, error) {
-	var stored []byte
-	err := s.app.QueryRowContext(ctx, `SELECT token_hash FROM session WHERE id = ?`, id).Scan(&stored)
+	var (
+		stored []byte
+		seed   int64
+	)
+	err := s.app.QueryRowContext(ctx, `SELECT token_hash, seed FROM session WHERE id = ?`, id).Scan(&stored, &seed)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("open session %s: %w", id, err)
 	}
@@ -135,7 +141,7 @@ func (s *Store) Open(ctx context.Context, id, token string) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open session %s: %w", id, err)
 	}
-	sess := &Session{id: id, db: db}
+	sess := &Session{id: id, db: db, seed: seed}
 	s.open[id] = sess
 	return sess, nil
 }
@@ -184,6 +190,9 @@ func (s *Store) Close() error {
 
 // ID returns the session identifier.
 func (s *Session) ID() string { return s.id }
+
+// Seed is the seed the session was created with.
+func (s *Session) Seed() int64 { return s.seed }
 
 // Tx runs fn in one transaction: committed if fn returns nil, rolled back
 // otherwise.

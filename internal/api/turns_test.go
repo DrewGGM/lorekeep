@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/getkin/kin-openapi/openapi3filter"
@@ -88,6 +89,13 @@ func (f failingSpeech) Chat(ctx context.Context, req llm.ChatRequest, onDelta fu
 
 func newTurnHarness(t *testing.T, client llm.Client) (*harness, *recorder, *world.Definition) {
 	t.Helper()
+	return newTurnHarnessWith(t, client, 0)
+}
+
+// newTurnHarnessWith is newTurnHarness with the turn limit set to
+// turnTimeout; zero keeps the 12 s of FR-24.
+func newTurnHarnessWith(t *testing.T, client llm.Client, turnTimeout time.Duration) (*harness, *recorder, *world.Definition) {
+	t.Helper()
 	def, err := world.Load(os.DirFS("../../worlddata"))
 	if err != nil {
 		t.Fatalf("world.Load: %v", err)
@@ -100,7 +108,7 @@ func newTurnHarness(t *testing.T, client llm.Client) (*harness, *recorder, *worl
 	rec := &recorder{Client: client}
 	srv := httptest.NewServer(api.New(api.Deps{
 		Store: store, World: def, Mode: "local", Provider: "fake",
-		Mind: mind.New(mind.Deps{World: def, LLM: rec, TraceDB: store.AppDB()}),
+		Mind: mind.New(mind.Deps{World: def, LLM: rec, TraceDB: store.AppDB(), TurnTimeout: turnTimeout}),
 	}))
 	t.Cleanup(func() {
 		srv.Close()
@@ -397,5 +405,114 @@ func TestTurnRejectsInvalidRequest(t *testing.T) {
 	}
 	if calls := len(rec.calls()); calls != 0 {
 		t.Errorf("model calls = %d, want 0", calls)
+	}
+}
+
+// AC-10: a decision that takes longer than 4 s is abandoned. The player
+// gets one of Nell's fallback lines, chosen by the session seed (0) and the
+// turn number, nothing changes in the world, not even the clock, and the
+// turn and its trace say timeout, with the wait the player had.
+func TestDecisionTimeout(t *testing.T) {
+	h, _, def := newTurnHarness(t, fakeModel())
+	c := h.create()
+	before := h.worldState(c, def)
+	start := time.Now()
+	text := "Can you hear me? [[delay:5000]]"
+	events := h.stream(c, turnA, "nell", text)
+	if took := time.Since(start); took > 5500*time.Millisecond {
+		t.Errorf("the turn took %v, want it stopped at the 4 s limit, before the 5 s reply", took)
+	}
+	fallbacks := def.Characters["nell"].Fallbacks
+	want := fallbacks[1%len(fallbacks)]
+	checkTimeoutStream(t, events, want)
+	if after := h.worldState(c, def); !reflect.DeepEqual(after, before) {
+		t.Errorf("state changed from %+v to %+v", before, after)
+	}
+	if row, eventTypes := h.storedTurn(c, turnA); row.Status != "timeout" || eventTypes != "" {
+		t.Errorf("stored turn status %q with events %q, want timeout and none", row.Status, eventTypes)
+	}
+	if rows := traceRows(t, h); len(rows) != 1 || rows[0]["status"] != "timeout" || rows[0]["t_decide_ms"].(int64) < 3900 {
+		t.Errorf("trace = %v, want one timeout row that times the 4 s decision", rows)
+	}
+	// A retry gets the stored turn, as GET does.
+	checkStoredTimeout(t, h.do(http.MethodPost, turnPath(c), c.Token, turnBody(turnA, "nell", text)), want)
+	checkStoredTimeout(t, h.do(http.MethodGet, turnPath(c)+"/"+turnA, c.Token, ""), want)
+}
+
+func checkStoredTimeout(t *testing.T, rep reply, line string) {
+	t.Helper()
+	var got struct{ Status, Speech string }
+	if rep.status != http.StatusOK || json.Unmarshal(rep.body, &got) != nil || got.Status != "timeout" || got.Speech != line {
+		t.Errorf("stored turn = %d %s, want 200 with status timeout and %q", rep.status, rep.body, line)
+	}
+}
+
+// checkTimeoutStream checks the stream of a timed-out decision: nothing
+// applied, the fallback line as the speech and a done that counts the wait.
+func checkTimeoutStream(t *testing.T, events []sseEvent, line string) {
+	t.Helper()
+	if names := eventNames(events); !slices.Equal(names, []string{"decision", "speech.delta", "state", "done"}) {
+		t.Fatalf("events = %v, want decision, speech.delta, state, done", names)
+	}
+	if speechOf(events) != line || string(events[0].data) != `{"applied":[],"rejected":[]}` {
+		t.Errorf("decision %s, speech %q; want nothing applied and %q", events[0].data, speechOf(events), line)
+	}
+	var done struct {
+		TTFTMs int64 `json:"ttft_ms"`
+	}
+	if err := json.Unmarshal(events[3].data, &done); err != nil || done.TTFTMs < 4000 {
+		t.Errorf("done = %s, want ttft_ms of the 4 s wait at least", events[3].data)
+	}
+}
+
+// The fallback line is picked from the seed and the turn number alone: the
+// second turn of a session with seed 0 gets the line after the first's.
+func TestDecisionTimeoutLineFollowsTheTurnNumber(t *testing.T) {
+	h, _, def := newTurnHarness(t, fakeModel())
+	c := h.create()
+	h.stream(c, turnA, "nell", "Hello.")
+	fallbacks := def.Characters["nell"].Fallbacks
+	if got, want := speechOf(h.stream(c, turnB, "nell", "Still there? [[delay:5000]]")), fallbacks[2%len(fallbacks)]; got != want {
+		t.Errorf("fallback of turn 2 = %q, want %q", got, want)
+	}
+}
+
+// stalledSpeech decides at once and, when asked to speak, says one word and
+// then stalls until the turn gives up on it.
+type stalledSpeech struct{ llm.Client }
+
+func (s stalledSpeech) Chat(ctx context.Context, req llm.ChatRequest, onDelta func(string)) (llm.ChatResult, error) {
+	if req.Schema != nil {
+		return s.Client.Chat(ctx, req, onDelta)
+	}
+	onDelta("Well ")
+	<-ctx.Done()
+	return llm.ChatResult{}, ctx.Err()
+}
+
+// A turn past its limit is cut in the middle of the speech with an error
+// event; what the engine applied stays applied, the turn and its trace are
+// failed and nothing runs again. The limit is shortened here from the 12 s
+// of FR-24.
+func TestTurnTimeout(t *testing.T) {
+	h, rec, def := newTurnHarnessWith(t, stalledSpeech{fakeModel()}, 300*time.Millisecond)
+	c := h.create()
+	events := h.stream(c, turnA, "nell", "Walk with me. [[propose:move_to:relay_hall]]")
+	wantError := `{"error":{"code":"INTERNAL_ERROR","message":"Something went wrong."}}`
+	if names := eventNames(events); !slices.Equal(names, []string{"decision", "speech.delta", "error"}) ||
+		string(events[2].data) != wantError {
+		t.Fatalf("events = %v, last %s; want decision, speech.delta, error", names, events[len(events)-1].data)
+	}
+	if got := h.worldState(c, def).Positions["nell"]; got != "relay_hall" {
+		t.Errorf("Nell is at %s, want the applied move kept at relay_hall", got)
+	}
+	if row, _ := h.storedTurn(c, turnA); row.Status != "failed" {
+		t.Errorf("stored turn status %q, want failed", row.Status)
+	}
+	if rows := traceRows(t, h); len(rows) != 1 || rows[0]["status"] != "failed" {
+		t.Errorf("trace = %v, want one failed row", rows)
+	}
+	if calls := len(rec.calls()); calls != 2 {
+		t.Errorf("model calls = %d, want the decision and the cut speech, no retry", calls)
 	}
 }

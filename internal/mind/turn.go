@@ -24,6 +24,10 @@ var (
 	// ErrTurnExists means the session already has a turn with this
 	// identifier. Running it again would apply its actions twice.
 	ErrTurnExists = errors.New("turn identifier already used")
+
+	// errDecisionTimeout is a decision that did not arrive within its
+	// limit; the turn ends with a fallback line instead.
+	errDecisionTimeout = errors.New("decision timed out")
 )
 
 // Token caps of ADR-0002, then the names that api/openapi.yaml and the turn
@@ -44,6 +48,12 @@ const (
 	statusRunning = "running"
 	statusDone    = "done"
 	statusFailed  = "failed"
+	statusTimeout = "timeout"
+
+	// The limits of FR-24 and quality-baseline section 4: the decision has
+	// 4 s, the whole turn 12 s.
+	defaultDecisionTimeout = 4 * time.Second
+	defaultTurnTimeout     = 12 * time.Second
 
 	rejSchemaInvalid = "SCHEMA_INVALID"
 	// rejUnknownAction is the engine's code for a type outside the catalog.
@@ -55,25 +65,38 @@ const (
 )
 
 // Deps is what a Mind needs: the loaded world, the chat model and the
-// database that receives one trace row per turn (app.db).
+// database that receives one trace row per turn (app.db). DecisionTimeout
+// and TurnTimeout, if zero, are the 4 s and 12 s of FR-24; tests shorten
+// them.
 type Deps struct {
-	World   *world.Definition
-	LLM     llm.Client
-	TraceDB *sql.DB
+	World           *world.Definition
+	LLM             llm.Client
+	TraceDB         *sql.DB
+	DecisionTimeout time.Duration
+	TurnTimeout     time.Duration
 }
 
 // Mind runs turns. It is safe for concurrent use by turns of different
 // sessions.
 type Mind struct {
-	world   *world.Definition
-	aliases Aliases
-	llm     llm.Client
-	traceDB *sql.DB
+	world                        *world.Definition
+	aliases                      Aliases
+	llm                          llm.Client
+	traceDB                      *sql.DB
+	decisionTimeout, turnTimeout time.Duration
 }
 
 // New returns a Mind over d.
 func New(d Deps) *Mind {
-	return &Mind{world: d.World, aliases: NewAliases(d.World), llm: d.LLM, traceDB: d.TraceDB}
+	m := &Mind{world: d.World, aliases: NewAliases(d.World), llm: d.LLM, traceDB: d.TraceDB,
+		decisionTimeout: d.DecisionTimeout, turnTimeout: d.TurnTimeout}
+	if m.decisionTimeout == 0 {
+		m.decisionTimeout = defaultDecisionTimeout
+	}
+	if m.turnTimeout == 0 {
+		m.turnTimeout = defaultTurnTimeout
+	}
+	return m
 }
 
 // TurnInput is the player speaking Text to CharacterID; TurnID is the
@@ -159,17 +182,24 @@ type turn struct {
 // persisted in one transaction, then streamed speech that knows the outcome,
 // and last the clock advanced by turnMinutes. It emits decision,
 // speech.delta fragments, state and done, in that order. Every turn that
-// gets past the presence check leaves a trace row, failed or not.
+// gets past the presence check leaves a trace row, failed or not. A
+// decision late by more than the decision limit ends the turn with a
+// fallback line; a turn past the turn limit is cut wherever it is, with
+// what the engine applied kept (FR-24).
 func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, emit func(StreamEvent)) (TurnResult, error) {
+	ctx, cancel := context.WithTimeout(ctx, m.turnTimeout)
+	defer cancel()
 	t := &turn{Mind: m, sess: sess, in: in, emit: emit, span: trace.Start(in.TurnID)}
 	if err := t.begin(ctx); err != nil {
 		return TurnResult{}, err
 	}
 	t.span.Mark(trace.Guard)
 	res, err := t.run(ctx)
-	t.trace.Status = statusDone
-	if err != nil {
+	switch {
+	case err != nil:
 		t.trace.Status = statusFailed
+	case t.trace.Status == "":
+		t.trace.Status = statusDone
 	}
 	tr := t.span.Finish(t.trace)
 	// Recorded before done, so a turn whose trace is lost ends in an error
@@ -192,6 +222,9 @@ func (t *turn) run(ctx context.Context) (TurnResult, error) {
 	shared := prefix(t.state, t.world.Characters[world.EntityID(t.in.CharacterID)])
 	t.span.Mark(trace.Retrieve)
 	d, mood, err := t.decide(ctx, shared)
+	if errors.Is(err, errDecisionTimeout) {
+		return t.fallback(context.WithoutCancel(ctx))
+	}
 	if err != nil {
 		return TurnResult{}, err
 	}
@@ -199,7 +232,9 @@ func (t *turn) run(ctx context.Context) (TurnResult, error) {
 	if err != nil {
 		return TurnResult{}, errors.Join(err, t.finish(context.WithoutCancel(ctx), statusFailed, ""))
 	}
-	if err := t.finish(ctx, statusDone, speech); err != nil {
+	// The speech is out; its end is saved even if the client has left
+	// or the turn limit passes now (Q-14).
+	if err := t.finish(context.WithoutCancel(ctx), statusDone, speech); err != nil {
 		return TurnResult{}, err
 	}
 	t.emit(StreamEvent{Type: eventState, Data: world.Visible(t.state, world.Player)})
@@ -245,13 +280,20 @@ func (t *turn) begin(ctx context.Context) error {
 // before emitting it, so the client never sees a change that was not saved.
 func (t *turn) decide(ctx context.Context, shared llm.Message) (Decision, string, error) {
 	who := world.EntityID(t.in.CharacterID)
-	res, err := t.llm.Chat(ctx, llm.ChatRequest{
+	decideCtx, cancel := context.WithTimeout(ctx, t.decisionTimeout)
+	defer cancel()
+	res, err := t.llm.Chat(decideCtx, llm.ChatRequest{
 		Messages:    decisionMessages(shared, t.in.Text),
 		Schema:      world.DecisionSchema(t.state, who),
 		MaxTokens:   decisionMaxTokens,
 		Temperature: 0,
 		Priority:    llm.Interactive,
 	}, nil)
+	if err != nil && ctx.Err() == nil && errors.Is(decideCtx.Err(), context.DeadlineExceeded) {
+		// The trace times the wait the player had, not an instant.
+		t.span.Mark(trace.Decide)
+		return Decision{}, "", errDecisionTimeout
+	}
 	if err != nil {
 		return Decision{}, "", fmt.Errorf("turn %s: decision: %w", t.in.TurnID, err)
 	}

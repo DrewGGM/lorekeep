@@ -669,7 +669,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 
 ## M3 — Memoria medida (objetivo 2027-01-31)
 
-- [ ] T-034 Planificador de un solo vuelo
+- [x] T-034 Planificador de un solo vuelo
 - [ ] T-035 Tiempos máximos y frase de reserva
 - [ ] T-036 Recuperación de lore con límites y avisos
 - [ ] T-037 Puntuación y recuperación de memorias
@@ -695,9 +695,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `llm.NewScheduler(c Client, concurrency int) *Scheduler` (implementa `Client`) · `llm.Interactive`, `llm.Background` · `llm.ErrPreempted`
 - **Terminado cuando:**
-  - [ ] Con concurrencia 1, una petición interactiva cancela la de fondo en curso (`ErrPreempted`) y empieza en ≤ 200 ms (FF-7).
-  - [ ] Las de fondo corren de una en una y solo sin interactivas pendientes.
-  - [ ] Con concurrencia 2 (alojado), una interactiva y una de fondo a la vez.
+  - [x] Con concurrencia 1, una petición interactiva cancela la de fondo en curso (`ErrPreempted`) y empieza en ≤ 200 ms (FF-7).
+  - [x] Las de fondo corren de una en una y solo sin interactivas pendientes.
+  - [x] Con concurrencia 2 (alojado), una interactiva y una de fondo a la vez.
 - **Verify:** `go test ./internal/llm/... -count=1 -run TestScheduler`
 - **Fuera de alcance:** reencolar trabajos (T-039)
 

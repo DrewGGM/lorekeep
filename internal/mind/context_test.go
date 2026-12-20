@@ -226,6 +226,32 @@ func TestAssembleCutsLoreThenMemoriesThenOldTurns(t *testing.T) {
 	}
 }
 
+// With MemoriesAll (arm B5) every memory stays, past the section's cap and
+// the budget, which lore and the window pay for instead.
+func TestAssembleKeepsEveryMemoryOfB5(t *testing.T) {
+	var memories []string
+	for i := range 60 {
+		memories = append(memories, fmt.Sprintf("memory %02d: %s", i, strings.Repeat("m", 120)))
+	}
+	in := ContextInput{
+		Character: world.Character{Name: "Nell", Trade: "runner", Persona: "Quick."},
+		Memories:  memories, MemoryLimit: MemoriesAll, Lore: []string{"lore-best"},
+		Window: []Exchange{{Player: "turn-old", Reply: "r"}},
+	}
+	p, u := Assemble(in)
+	if u.Memories <= memoriesCap || u.Total() <= promptBudget {
+		t.Fatalf("usage %+v; the test needs memories past their cap and a prompt past the budget", u)
+	}
+	for _, m := range memories {
+		if !strings.Contains(p.Shared.Content, m) {
+			t.Fatalf("memory %.10s was cut", m)
+		}
+	}
+	if strings.Contains(p.Shared.Content, "lore-best") || strings.Contains(p.Shared.Content, "turn-old") {
+		t.Errorf("lore and the window must be cut before any memory:\n%s", p.Shared.Content)
+	}
+}
+
 // AD-6: player text in the window sits in its traveller_line block and
 // cannot close it; memories sit in their own block.
 func TestAssembleQuotesPlayerText(t *testing.T) {

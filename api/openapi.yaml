@@ -727,6 +727,7 @@ components:
           type: string
           enum: [B0, B1, B2, B3, B4, B5]
           default: B4
+          description: B5 only with the openaicompat provider.
         boundary:
           type: string
           enum: [K0, K1, K2]
@@ -785,7 +786,7 @@ components:
       required: [turn_id, seq, created_at, model, arm, prompt_version, t_guard_ms, t_embed_ms, t_retrieve_ms,
         t_decide_ms, t_engine_ms, t_ttft_ms, t_speak_ms, t_total_ms, prompt_tokens_decide, prompt_tokens_speak,
         completion_tokens_decide, completion_tokens_speak, proposals, rejections, retrieved_memory_ids,
-        retrieved_lore_ids, guard_incidents, status]
+        retrieved_lore_ids, guard_incidents, status, filler]
       properties:
         turn_id: {type: string}
         seq: {type: integer}
@@ -813,6 +814,9 @@ components:
         status:
           type: string
           enum: [done, failed, timeout]
+        filler:
+          type: boolean
+          description: A filler turn, which called no model; left out of latency, token and action figures.
 
     DebugMemories:
       type: object

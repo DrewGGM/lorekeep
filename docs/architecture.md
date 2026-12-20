@@ -351,7 +351,7 @@ erDiagram
 |---|---|---|
 | `session` | `id`, `token_hash`, `created_at`, `last_seen_at`, `ip_hash`, `turn_count`, `mode`, `arm` (JSON), `seed`, `world_hash` | Ciclo de vida, límites, recolector |
 | `budget_ledger` | `day`, `provider`, `model`, `prompt_tokens`, `completion_tokens`, `cost_microusd` | Tope diario global |
-| `trace` | `turn_id`, `session_id`, `seq`, `model`, `arm`, `prompt_version`, `t_guard_ms`, `t_embed_ms`, `t_retrieve_ms`, `t_decide_ms`, `t_engine_ms`, `t_ttft_ms`, `t_speak_ms`, `t_total_ms`, `prompt_tokens_decide`, `prompt_tokens_speak`, `completion_tokens_decide`, `completion_tokens_speak`, `proposals`, `rejections` (JSON), `retrieved_memory_ids` (JSON), `retrieved_lore_ids` (JSON), `guard_incidents` (JSON), `status` | Fuente única de las métricas de latencia, tokens y acciones |
+| `trace` | `turn_id`, `session_id`, `seq`, `model`, `arm`, `prompt_version`, `t_guard_ms`, `t_embed_ms`, `t_retrieve_ms`, `t_decide_ms`, `t_engine_ms`, `t_ttft_ms`, `t_speak_ms`, `t_total_ms`, `prompt_tokens_decide`, `prompt_tokens_speak`, `completion_tokens_decide`, `completion_tokens_speak`, `proposals`, `rejections` (JSON), `retrieved_memory_ids` (JSON), `retrieved_lore_ids` (JSON), `guard_incidents` (JSON), `status`, `filler` (turno de relleno, fuera de las cifras) | Fuente única de las métricas de latencia, tokens y acciones |
 | `incident` | `at`, `session_id`, `kind`, `detail` | Guardas disparadas, límites alcanzados |
 
 En modo público la traza no guarda texto del jugador ni del modelo; en modo evaluación el texto completo queda en la base de la sesión, que el arnés copia a `eval/runs/`.

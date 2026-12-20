@@ -62,10 +62,6 @@ const (
 	rejSchemaInvalid = "SCHEMA_INVALID"
 	// rejUnknownAction is the engine's code for a type outside the catalog.
 	rejUnknownAction = "UNKNOWN_ACTION"
-
-	// defaultArm is the predetermined arm of architecture sections 8, 9 and
-	// 11, recorded in every trace; T-042 lets eval sessions choose another.
-	defaultArm = `{"memory":"B4","boundary":"K2","action_format":"F1"}`
 )
 
 // Deps is what a Mind needs: the loaded world, its lore index and the model
@@ -129,9 +125,11 @@ func New(d Deps) *Mind {
 }
 
 // TurnInput is the player speaking Text to CharacterID; TurnID is the
-// client's key for the turn.
+// client's key for the turn. A FillerReply makes it a filler turn, which an
+// eval session asks for (T-042), with that reply as the speech.
 type TurnInput struct {
 	TurnID, CharacterID, Text string
+	FillerReply               string
 }
 
 // StreamEvent is one event of the turn stream: Type is the SSE event name
@@ -204,6 +202,7 @@ type turn struct {
 	trace trace.TurnTrace
 	state world.State
 	row   session.TurnRow
+	arm   sessionArm
 }
 
 // Turn runs the two-phase turn of ADR-0002: a schema-constrained decision,
@@ -225,7 +224,7 @@ func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, em
 		return TurnResult{}, err
 	}
 	t.span.Mark(trace.Guard)
-	res, err := t.run(ctx)
+	res, err := t.play(ctx)
 	switch {
 	case err != nil:
 		t.trace.Status = statusFailed
@@ -255,6 +254,15 @@ func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, em
 		m.EnqueueAfterTurn(sess.ID(), m.characters)
 	}
 	return res, nil
+}
+
+// play runs the turn after the presence check: a filler one when the input
+// carries a reply.
+func (t *turn) play(ctx context.Context) (TurnResult, error) {
+	if t.in.FillerReply != "" {
+		return t.filler(ctx)
+	}
+	return t.run(ctx)
 }
 
 // run is the turn after the presence check, up to the state event.
@@ -315,7 +323,9 @@ func (t *turn) begin(ctx context.Context) error {
 		ID: t.in.TurnID, Seq: seq, CharacterID: t.in.CharacterID, PlayerText: t.in.Text,
 		Status: statusRunning, CreatedAt: time.Now().Unix(),
 	}
-	t.trace = trace.TurnTrace{SessionID: t.sess.ID(), Seq: seq, Arm: defaultArm, PromptVersion: PromptVersion}
+	var arm string
+	t.arm, arm = armOf(t.sess)
+	t.trace = trace.TurnTrace{SessionID: t.sess.ID(), Seq: seq, Arm: arm, PromptVersion: PromptVersion}
 	return nil
 }
 
@@ -351,24 +361,33 @@ func (t *turn) decide(ctx context.Context, prompt Prompt) (Decision, string, err
 		d.Rejected = append(d.Rejected, RejectedProposal{Code: rejSchemaInvalid})
 	}
 	events, steps := t.apply(&d, proposals)
+	for _, r := range d.Rejected {
+		t.trace.Rejections = append(t.trace.Rejections, r.Code)
+	}
+	if err := t.commit(ctx, d, events, steps); err != nil {
+		return Decision{}, "", fmt.Errorf("turn %s: persist decision: %w", t.in.TurnID, err)
+	}
+	return d, mood, nil
+}
+
+// commit persists the decision d with the state, the engine's events and
+// what each character perceived, and then emits it.
+func (t *turn) commit(ctx context.Context, d Decision, events []world.Event, steps []step) error {
 	// Decision holds only strings, ints and slices of them.
 	raw, _ := json.Marshal(d)
 	t.row.Decision = string(raw)
-	err = t.sess.Tx(ctx, func(tx *sql.Tx) error {
+	err := t.sess.Tx(ctx, func(tx *sql.Tx) error {
 		if err := errors.Join(SaveState(tx, t.state, events, t.in.TurnID), session.SaveTurn(tx, t.row)); err != nil {
 			return err
 		}
 		return t.observe(tx, steps)
 	})
 	if err != nil {
-		return Decision{}, "", fmt.Errorf("turn %s: persist decision: %w", t.in.TurnID, err)
+		return err
 	}
 	t.span.Mark(trace.Engine)
-	for _, r := range d.Rejected {
-		t.trace.Rejections = append(t.trace.Rejections, r.Code)
-	}
 	t.emit(StreamEvent{Type: eventDecision, Data: d})
-	return d, mood, nil
+	return nil
 }
 
 // apply runs each proposal through the engine, recording the outcome in d.

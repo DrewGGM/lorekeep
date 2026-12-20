@@ -678,7 +678,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-040 Reflexión
 - [x] T-041 Adaptador alojado y validación de configuración
 - [x] T-042 Interruptores de evaluación en la API
-- [ ] T-043 Brazos de memoria y turnos de relleno
+- [x] T-043 Brazos de memoria y turnos de relleno
 - [ ] T-044 Ejecutor de sesiones guionadas
 - [ ] T-045 Métricas de memoria y estadística
 - [ ] T-046 Generador y congelación de `memory-core`
@@ -838,8 +838,8 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/mind/arms.go`, `internal/mind/arms_test.go`, `internal/mind/context.go`, `internal/mind/turn.go`
 - **No tocar:** `internal/memory/**`
 - **Terminado cuando:**
-  - [ ] B0 a B4 cambian solo la sección de memorias del prompt; B5 solo con proveedor `openaicompat`, sin recorte de memorias.
-  - [ ] Con `filler_reply`, el turno recorre percepción, observaciones, persistencia, reloj y cola de fondo, sin llamar al modelo: decisión vacía y habla igual al texto dado; la traza lo marca como relleno.
+  - [x] B0 a B4 cambian solo la sección de memorias del prompt; B5 solo con proveedor `openaicompat`, sin recorte de memorias.
+  - [x] Con `filler_reply`, el turno recorre percepción, observaciones, persistencia, reloj y cola de fondo, sin llamar al modelo: decisión vacía y habla igual al texto dado; la traza lo marca como relleno.
   - [x] Variante de estado inicial aplicada al crear la sesión con `world.ApplyVariant`. Hecho en T-042, que crea la sesión (Q-38).
 - **Verify:** `go test ./internal/mind/... -count=1 -run 'TestMemoryArms|TestFiller'`
 - **Fuera de alcance:** brazos K y F
@@ -1225,7 +1225,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Implementa:** FR-29 · **Decisión:** ADR-0005 · TH-8, AB-4, AC-12
 - **Depende de:** T-066
 - **Leer antes:** docs/security-baseline.md §6 (capas 1 y 2, notas)
-- **Tocar solo:** `internal/session/budget.go`, `internal/session/budget_test.go`, `internal/session/migrations/app/0003_budget.sql`, `internal/api/budget.go`
+- **Tocar solo:** `internal/session/budget.go`, `internal/session/budget_test.go`, `internal/session/migrations/app/0004_budget.sql` (la 0003 la tomó T-043, Q-39), `internal/api/budget.go`
 - **No tocar:** `internal/llm/**`
 - **Terminado cuando:**
   - [ ] Cada llamada descuenta antes de salir; con el tope alcanzado, todo turno recibe 429 `BUDGET_EXHAUSTED` y no se llama al proveedor.

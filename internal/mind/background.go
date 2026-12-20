@@ -146,8 +146,8 @@ func (b *background) embedsOf(sess string) (oldest, waiting int) {
 
 // EnqueueAfterTurn queues, for session sessID, the embedding of every memory
 // of owners still without a vector, then one reflection per owner, run if
-// it is due by then. It only reads the session, so the turn that calls it
-// does not wait for the work.
+// it is due by then and if the session's arm reflects. It only reads the
+// session, so the turn that calls it does not wait for the work.
 func (m *Mind) EnqueueAfterTurn(sessID string, owners []string) {
 	sess, ok := m.sessions.Opened(sessID)
 	if !ok {
@@ -166,8 +166,10 @@ func (m *Mind) EnqueueAfterTurn(sessID string, owners []string) {
 	for _, id := range pending {
 		m.bg.add(job{kind: embedJob, sess: sessID, memory: id})
 	}
-	for _, owner := range owners {
-		m.bg.add(job{kind: reflectJob, sess: sessID, owner: owner})
+	if arm, _ := armOf(sess); arm.reflects() {
+		for _, owner := range owners {
+			m.bg.add(job{kind: reflectJob, sess: sessID, owner: owner})
+		}
 	}
 	m.bg.mu.Unlock()
 	m.bg.signal()

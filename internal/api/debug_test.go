@@ -114,6 +114,7 @@ func TestEvalSwitchesRejectInvalid(t *testing.T) {
 		name, body, field string
 	}{
 		{name: "unknown memory arm", body: `{"arm":{"memory":"B9"}}`, field: "arm.memory"},
+		{name: "B5 without a hosted model", body: `{"arm":{"memory":"B5"}}`, field: "arm.memory"},
 		{name: "unknown boundary arm", body: `{"arm":{"boundary":"K3"}}`, field: "arm.boundary"},
 		{name: "unknown action format", body: `{"arm":{"action_format":"T1"}}`, field: "arm.action_format"},
 		{name: "unknown variant", body: `{"arm":{"variant":"stormy"}}`, field: "arm.variant"},
@@ -140,10 +141,27 @@ func TestEvalSwitchesRejectInvalid(t *testing.T) {
 			t.Errorf("turn with eval %.40s = %d %s, want 400", ev, rep.status, rep.body)
 		}
 	}
+}
+
+// An eval turn with a filler reply speaks it and is marked in the trace.
+func TestEvalSwitchesPlayAFillerTurn(t *testing.T) {
+	h, _, _ := newTurnHarnessIn(t, "eval", fakeModel(), 0)
+	c := h.create()
+	reply := strings.Repeat("a", 600)
 	turn := `{"turn_id":"6a1b9c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d","character_id":"nell","text":"Hello.","eval":{"filler_reply":"` +
-		strings.Repeat("a", 600) + `"}}`
-	if rep := h.send(http.MethodPost, turnPath(c), c.Token, turn, nil); rep.status != http.StatusOK {
-		t.Errorf("turn with a 600-character filler reply = %d %s, want 200", rep.status, rep.body)
+		reply + `"}}`
+	rep := h.send(http.MethodPost, turnPath(c), c.Token, turn, nil)
+	if speech := speechOf(parseSSE(rep.body)); rep.status != http.StatusOK || speech != reply {
+		t.Errorf("filler turn = %d, speech %.20q; want 200 with the 600-character reply", rep.status, speech)
+	}
+	var tr struct {
+		Turns []struct {
+			Filler bool `json:"filler"`
+		} `json:"turns"`
+	}
+	rep = h.do(http.MethodGet, debugPaths(c)["GET trace"], c.Token, "")
+	if json.Unmarshal(rep.body, &tr) != nil || len(tr.Turns) != 1 || !tr.Turns[0].Filler {
+		t.Errorf("trace = %s, want the filler turn marked", rep.body)
 	}
 }
 

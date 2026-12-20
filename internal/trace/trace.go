@@ -74,7 +74,7 @@ func (s *Span) Finish(t TurnTrace) TurnTrace {
 }
 
 // TurnTrace is one row of the trace table. Rejections holds the codes of
-// the refused proposals.
+// the refused proposals; Filler marks a filler turn, which called no model.
 type TurnTrace struct {
 	TurnID, SessionID                          string
 	Seq                                        int
@@ -86,6 +86,7 @@ type TurnTrace struct {
 	Proposals                                  int
 	Rejections                                 []string
 	Status                                     string
+	Filler                                     bool
 }
 
 // Record inserts t. The retrieved memory and lore identifiers and the guard
@@ -101,12 +102,12 @@ func Record(ctx context.Context, db *sql.DB, t TurnTrace) error {
 		(session_id, turn_id, seq, created_at, model, arm, prompt_version,
 		 t_guard_ms, t_embed_ms, t_retrieve_ms, t_decide_ms, t_engine_ms, t_ttft_ms, t_speak_ms, t_total_ms,
 		 prompt_tokens_decide, prompt_tokens_speak, completion_tokens_decide, completion_tokens_speak,
-		 proposals, rejections, status)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		 proposals, rejections, status, filler)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		t.SessionID, t.TurnID, t.Seq, t.Started.Unix(), t.Model, t.Arm, t.PromptVersion,
 		t.Ms[Guard], t.Ms[Embed], t.Ms[Retrieve], t.Ms[Decide], t.Ms[Engine], t.Ms[TTFT], t.Ms[Speak], t.Ms[Total],
 		t.PromptTokensDecide, t.PromptTokensSpeak, t.CompletionTokensDecide, t.CompletionTokensSpeak,
-		t.Proposals, string(rej), t.Status)
+		t.Proposals, string(rej), t.Status, t.Filler)
 	if err != nil {
 		return fmt.Errorf("record trace %s: %w", t.TurnID, err)
 	}

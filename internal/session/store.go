@@ -70,6 +70,8 @@ type Session struct {
 	// seed is the session's seed from the registry, which makes choices
 	// such as a fallback line repeatable.
 	seed int64
+	// arm is the evaluation arm from the registry, empty outside eval mode.
+	arm json.RawMessage
 	// turnMu guards running, the turn holding the session (turns.go).
 	turnMu  sync.Mutex
 	running string
@@ -109,7 +111,7 @@ func (s *Store) Create(ctx context.Context, opts CreateOpts) (*Session, string, 
 	if err != nil {
 		return nil, "", errors.Join(fmt.Errorf("register session %s: %w", id, err), db.Close(), s.removeFiles(id))
 	}
-	sess := &Session{id: id, db: db, seed: opts.Seed}
+	sess := &Session{id: id, db: db, seed: opts.Seed, arm: opts.Arm}
 	s.mu.Lock()
 	s.open[id] = sess
 	s.mu.Unlock()
@@ -123,8 +125,9 @@ func (s *Store) Open(ctx context.Context, id, token string) (*Session, error) {
 	var (
 		stored []byte
 		seed   int64
+		arm    sql.NullString
 	)
-	err := s.app.QueryRowContext(ctx, `SELECT token_hash, seed FROM session WHERE id = ?`, id).Scan(&stored, &seed)
+	err := s.app.QueryRowContext(ctx, `SELECT token_hash, seed, arm FROM session WHERE id = ?`, id).Scan(&stored, &seed, &arm)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("open session %s: %w", id, err)
 	}
@@ -142,6 +145,9 @@ func (s *Store) Open(ctx context.Context, id, token string) (*Session, error) {
 		return nil, fmt.Errorf("open session %s: %w", id, err)
 	}
 	sess := &Session{id: id, db: db, seed: seed}
+	if arm.Valid {
+		sess.arm = json.RawMessage(arm.String)
+	}
 	s.open[id] = sess
 	return sess, nil
 }
@@ -193,6 +199,10 @@ func (s *Session) ID() string { return s.id }
 
 // Seed is the seed the session was created with.
 func (s *Session) Seed() int64 { return s.seed }
+
+// Arm is the evaluation arm the session was created with, as JSON; empty
+// for a session created outside eval mode.
+func (s *Session) Arm() json.RawMessage { return s.arm }
 
 // Tx runs fn in one transaction: committed if fn returns nil, rolled back
 // otherwise.

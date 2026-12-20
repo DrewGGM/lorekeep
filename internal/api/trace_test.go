@@ -17,7 +17,7 @@ var traceColumns = []string{
 	"session_id", "turn_id", "seq", "created_at", "model", "arm", "prompt_version",
 	"t_guard_ms", "t_embed_ms", "t_retrieve_ms", "t_decide_ms", "t_engine_ms", "t_ttft_ms", "t_speak_ms", "t_total_ms",
 	"prompt_tokens_decide", "prompt_tokens_speak", "completion_tokens_decide", "completion_tokens_speak",
-	"proposals", "rejections", "retrieved_memory_ids", "retrieved_lore_ids", "guard_incidents", "status",
+	"proposals", "rejections", "retrieved_memory_ids", "retrieved_lore_ids", "guard_incidents", "status", "filler",
 }
 
 const turnC = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b"

@@ -49,7 +49,11 @@ type turnRequest struct {
 // JSON, with another body TURN_ID_CONFLICT (architecture section 12).
 func (s *server) createTurn(w http.ResponseWriter, r *http.Request, sess *session.Session) {
 	var req turnRequest
-	if !decodeBody(w, r, &req) || !validTurn(w, req) || !s.validTurnEval(w, req) {
+	if !decodeBody(w, r, &req) || !validTurn(w, req) {
+		return
+	}
+	filler, ok := s.turnFiller(w, req)
+	if !ok {
 		return
 	}
 	// A turn reads the state when it starts and writes it back whole, so a
@@ -72,7 +76,7 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request, sess *sessio
 	}
 	defer sess.EndTurn()
 	stream := &eventStream{w: w}
-	in := mind.TurnInput{TurnID: req.TurnID, CharacterID: req.CharacterID, Text: req.Text}
+	in := mind.TurnInput{TurnID: req.TurnID, CharacterID: req.CharacterID, Text: req.Text, FillerReply: filler}
 	if _, err := s.Mind.Turn(r.Context(), sess, in, stream.send); err != nil {
 		turnFailed(w, r, stream, err)
 	}

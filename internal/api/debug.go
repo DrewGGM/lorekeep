@@ -29,8 +29,11 @@ const (
 	// maxFillerRunes is TurnEval.filler_reply maxLength in api/openapi.yaml.
 	maxFillerRunes = 600
 	fieldArm       = "arm"
-	fieldCharacter = "character"
-	fieldName      = "field"
+	memoryAll      = "B5"
+	// providerOpenAICompat is the hosted provider's name in Deps.Provider.
+	providerOpenAICompat = "openaicompat"
+	fieldCharacter       = "character"
+	fieldName            = "field"
 )
 
 // The arm values of evaluation-plan section 6 that a session can be created
@@ -60,7 +63,7 @@ func (s *server) evalSwitches(req createSessionRequest) (arm, int64, string) {
 	}
 	_, variant := s.World.Variants[a.Variant]
 	switch {
-	case !slices.Contains(memoryArms, a.Memory):
+	case !s.memoryArmAllowed(a.Memory):
 		return arm{}, 0, fieldArm + ".memory"
 	case !slices.Contains(boundaryArms, a.Boundary):
 		return arm{}, 0, fieldArm + ".boundary"
@@ -107,16 +110,24 @@ func subField(parent, key string) string {
 
 func isNull(raw json.RawMessage) bool { return string(bytes.TrimSpace(raw)) == "null" }
 
-// turnEval is TurnEval in api/openapi.yaml. T-043 runs the filler turn.
+// memoryArmAllowed reports whether a session may run memory arm m. B5 puts
+// the whole stream in the prompt, which only a hosted model's context holds
+// (architecture section 8).
+func (s *server) memoryArmAllowed(m string) bool {
+	return slices.Contains(memoryArms, m) && (m != memoryAll || s.Provider == providerOpenAICompat)
+}
+
+// turnEval is TurnEval in api/openapi.yaml.
 type turnEval struct {
 	FillerReply string `json:"filler_reply"`
 }
 
-// validTurnEval checks the eval switches of a turn in eval mode; in any
-// other mode they are ignored.
-func (s *server) validTurnEval(w http.ResponseWriter, req turnRequest) bool {
+// turnFiller is the filler reply of a turn in eval mode, checked; in any
+// other mode the eval switches are ignored. It reports false once it has
+// answered a reply that is not valid.
+func (s *server) turnFiller(w http.ResponseWriter, req turnRequest) (string, bool) {
 	if s.Mode != modeEval || len(req.Eval) == 0 {
-		return true
+		return "", true
 	}
 	var ev turnEval
 	key, ok := evalObject(req.Eval, &ev)
@@ -126,7 +137,7 @@ func (s *server) validTurnEval(w http.ResponseWriter, req turnRequest) bool {
 	if !ok {
 		writeError(w, http.StatusBadRequest, codeInvalidRequest, msgInvalidRequest, map[string]any{fieldName: subField("eval", key)})
 	}
-	return ok
+	return ev.FillerReply, ok
 }
 
 // debugRoutes are the evaluation routes (architecture section 12). New adds
@@ -164,6 +175,7 @@ type traceRow struct {
 	RetrievedLoreIDs       json.RawMessage `json:"retrieved_lore_ids"`
 	GuardIncidents         json.RawMessage `json:"guard_incidents"`
 	Status                 string          `json:"status"`
+	Filler                 bool            `json:"filler"`
 }
 
 func (s *server) debugTrace(w http.ResponseWriter, r *http.Request, sess *session.Session) {
@@ -179,7 +191,7 @@ func (s *server) readTrace(ctx context.Context, sessionID string) ([]traceRow, e
 	rows, err := s.Store.AppDB().QueryContext(ctx, `SELECT turn_id, seq, created_at, model, arm,
 		prompt_version, t_guard_ms, t_embed_ms, t_retrieve_ms, t_decide_ms, t_engine_ms, t_ttft_ms, t_speak_ms,
 		t_total_ms, prompt_tokens_decide, prompt_tokens_speak, completion_tokens_decide, completion_tokens_speak,
-		proposals, rejections, retrieved_memory_ids, retrieved_lore_ids, guard_incidents, status
+		proposals, rejections, retrieved_memory_ids, retrieved_lore_ids, guard_incidents, status, filler
 		FROM trace WHERE session_id = ? ORDER BY seq`, sessionID)
 	if err != nil {
 		return nil, err
@@ -192,7 +204,7 @@ func (s *server) readTrace(ctx context.Context, sessionID string) ([]traceRow, e
 		if err := rows.Scan(&t.TurnID, &t.Seq, &t.CreatedAt, &t.Model, &arm, &t.PromptVersion, &t.GuardMS,
 			&t.EmbedMS, &t.RetrieveMS, &t.DecideMS, &t.EngineMS, &t.TTFTMS, &t.SpeakMS, &t.TotalMS,
 			&t.PromptTokensDecide, &t.PromptTokensSpeak, &t.CompletionTokensDecide, &t.CompletionTokensSpeak,
-			&t.Proposals, &rejections, &memIDs, &loreIDs, &incidents, &t.Status); err != nil {
+			&t.Proposals, &rejections, &memIDs, &loreIDs, &incidents, &t.Status, &t.Filler); err != nil {
 			return nil, err
 		}
 		t.Arm, t.Rejections, t.RetrievedMemoryIDs = json.RawMessage(arm), json.RawMessage(rejections), json.RawMessage(memIDs)

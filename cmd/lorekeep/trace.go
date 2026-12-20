@@ -33,7 +33,7 @@ type turnSample struct {
 
 // traceCmd runs `trace stats`: per-stage latency percentiles, turns per
 // status and tokens per turn over the trace rows of app.db in
-// LOREKEEP_DATA_DIR (quality baseline section 6).
+// LOREKEEP_DATA_DIR (quality baseline section 6), filler turns left out.
 func traceCmd(args []string) error {
 	if len(args) == 0 || args[0] != "stats" {
 		return errors.New(traceUsage)
@@ -66,7 +66,7 @@ func loadSamples(ctx context.Context, store *session.Store, from time.Time) ([]t
 	rows, err := store.AppDB().QueryContext(ctx, `SELECT
 		t_guard_ms, t_embed_ms, t_retrieve_ms, t_decide_ms, t_engine_ms, t_ttft_ms, t_speak_ms, t_total_ms,
 		status, prompt_tokens_decide + prompt_tokens_speak, completion_tokens_decide + completion_tokens_speak
-		FROM trace WHERE created_at >= ? ORDER BY created_at DESC LIMIT ?`, from.Unix(), maxSamples)
+		FROM trace WHERE created_at >= ? AND filler = 0 ORDER BY created_at DESC LIMIT ?`, from.Unix(), maxSamples)
 	if err != nil {
 		return nil, fmt.Errorf("read trace: %w", err)
 	}

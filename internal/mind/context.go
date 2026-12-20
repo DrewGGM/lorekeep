@@ -13,7 +13,6 @@ import (
 	"lorekeep/internal/graph"
 	"lorekeep/internal/llm"
 	"lorekeep/internal/lore"
-	"lorekeep/internal/memory"
 	"lorekeep/internal/session"
 	"lorekeep/internal/trace"
 	"lorekeep/internal/world"
@@ -48,10 +47,6 @@ const (
 	queryEmbedTimeout = 2 * time.Second
 )
 
-// memoryWeights are those of the predetermined memory arm B4 (architecture
-// section 8).
-var memoryWeights = memory.Weights{Recency: 1, Importance: 1, Relevance: 1}
-
 // Exchange is one past turn of the dialogue window.
 type Exchange struct {
 	Player, Reply string
@@ -63,14 +58,15 @@ type Exchange struct {
 // never cut. Memories hold player text already quoted by Observe (AD-6);
 // Line and the window's player text are raw and quoted here.
 type ContextInput struct {
-	Character world.Character
-	Scene     string
-	Relations []string
-	Memories  []string
-	Lore      []string
-	Stubs     []string
-	Window    []Exchange
-	Line      string
+	Character   world.Character
+	Scene       string
+	Relations   []string
+	Memories    []string
+	MemoryLimit MemoryLimit
+	Lore        []string
+	Stubs       []string
+	Window      []Exchange
+	Line        string
 }
 
 // Prompt is an assembled context: the system message both calls of a turn
@@ -106,10 +102,11 @@ func estimate(text string) int {
 // Assemble builds the prompt from in, stable sections first so that the
 // inference server can reuse the prefix across turns (ADR-0002): persona,
 // instructions, scene, relations, memories, lore, the dialogue window, and
-// last the player's line. Each list is fitted to its section's cap; then,
-// while the whole passes the 2,250-token budget, the lowest lore entry goes,
-// then the lowest memory, then the oldest turn of the window. The persona
-// and the instructions are never cut.
+// last the player's line. Each list is fitted to its section's cap, the
+// memories as in.MemoryLimit says; then, while the whole passes the
+// 2,250-token budget, the lowest lore entry goes, then the lowest memory,
+// then the oldest turn of the window. The persona, the instructions and
+// memories kept with MemoriesAll are never cut.
 func Assemble(in ContextInput) (Prompt, Usage) {
 	persona := personaText(in.Character)
 	line := quotePlayer(in.Line)
@@ -120,12 +117,21 @@ func Assemble(in ContextInput) (Prompt, Usage) {
 		Line:         cost(line),
 	}
 	stubs := stubLines(in.Stubs)
+	memN, memCap := maxMemories, memoriesCap
+	switch in.MemoryLimit {
+	case MemoriesByTokens:
+		memN = len(in.Memories)
+	case MemoriesAll:
+		memN, memCap = len(in.Memories), math.MaxInt
+	case MemoriesRanked:
+	}
 	c := sections{
-		relations: fit(bullets(in.Relations), relationsHeader, relationsCap, len(in.Relations)),
-		memories:  fit(bullets(in.Memories), memoriesHeader+memoriesFooter, memoriesCap, maxMemories),
-		entries:   fit(bullets(in.Lore), loreHeader+strings.Join(stubs, ""), loreCap, maxLore),
-		stubs:     stubs,
-		window:    fitNewest(exchanges(in.Window), windowHeader+windowFooter, windowCap, windowTurns),
+		keepMemories: in.MemoryLimit == MemoriesAll,
+		relations:    fit(bullets(in.Relations), relationsHeader, relationsCap, len(in.Relations)),
+		memories:     fit(bullets(in.Memories), memoriesHeader+memoriesFooter, memCap, memN),
+		entries:      fit(bullets(in.Lore), loreHeader+strings.Join(stubs, ""), loreCap, maxLore),
+		stubs:        stubs,
+		window:       fitNewest(exchanges(in.Window), windowHeader+windowFooter, windowCap, windowTurns),
 	}
 	c.measure(&u)
 	for u.Total() > promptBudget && c.cutOne() {
@@ -180,9 +186,11 @@ func fitNewest(lines []string, fixedText string, limit, n int) []string {
 	return lines[start:]
 }
 
-// sections are the lines of the sections after the uncut ones.
+// sections are the lines of the sections after the uncut ones;
+// keepMemories spares the memories from the budget's cut (arm B5).
 type sections struct {
 	relations, memories, entries, stubs, window []string
+	keepMemories                                bool
 }
 
 // blockSet is each of those sections as it goes into the prompt.
@@ -209,13 +217,14 @@ func (c sections) measure(u *Usage) {
 	u.Relations, u.Memories, u.Lore, u.Window = cost(b.relations), cost(b.memories), cost(b.lore), cost(b.window)
 }
 
-// cutOne drops the lowest lore entry, or else the lowest memory, or else the
-// oldest turn of the window, and reports whether there was one to drop.
+// cutOne drops the lowest lore entry, or else the lowest memory unless the
+// memories are kept, or else the oldest turn of the window, and reports
+// whether there was one to drop.
 func (c *sections) cutOne() bool {
 	switch {
 	case len(c.entries) > 0:
 		c.entries = c.entries[:len(c.entries)-1]
-	case len(c.memories) > 0:
+	case len(c.memories) > 0 && !c.keepMemories:
 		c.memories = c.memories[:len(c.memories)-1]
 	case len(c.window) > 0:
 		c.window = c.window[1:]
@@ -289,14 +298,14 @@ func (t *turn) retrieve(tx *sql.Tx, in *ContextInput, q []float32, relevant bool
 	if err != nil {
 		return err
 	}
-	mems, err := memory.Retrieve(tx, who, q, t.state.Minute, memoryWeights, maxMemories,
-		memoriesCap-cost(memoriesHeader+memoriesFooter)-maxMemories*bulletTokens)
+	mems, limit, err := t.memories(tx, q)
 	if err != nil {
 		return err
 	}
+	in.MemoryLimit = limit
 	for _, m := range mems {
-		if !held.in(m.Text) {
-			in.Memories = append(in.Memories, m.Text)
+		if !held.in(m) {
+			in.Memories = append(in.Memories, m)
 		}
 	}
 	edges, err := g.Neighborhood(who, append([]string{string(world.Player)}, t.aliases.Mentioned(t.in.Text)...))

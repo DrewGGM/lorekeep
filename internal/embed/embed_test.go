@@ -18,11 +18,9 @@ import (
 )
 
 const (
-	// recordings holds requests to the Ollama embed API and their replies.
-	// The committed file was written by hand from the reply format in the
-	// Ollama documentation, since no model was available to record one;
-	// `go test -tags=live -run TestOllamaEmbedLive -record` replaces it with
-	// a live reply (Q-3).
+	// recordings holds requests to the Ollama embed API and the replies
+	// qwen3-embedding:0.6b gave them; `go test -tags=live -run
+	// TestOllamaEmbedLive -record` rewrites it.
 	recordings = "testdata/ollama.json"
 	liveModel  = "qwen3-embedding:0.6b"
 )

@@ -390,7 +390,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
 - [x] T-028 Contenido: lore del misterio
 - [x] T-029 Contenido: lore común
-- [ ] T-030 Puerto de embeddings y top-k exacto
+- [x] T-030 Puerto de embeddings y top-k exacto
 - [x] T-031 Construcción del índice del mundo
 - [x] T-032 Grafo de relaciones
 - [x] T-033 Acciones deterministas del jugador
@@ -612,7 +612,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
   - *Produce:* `type Embedder interface{ Embed(ctx context.Context, texts []string) ([][]float32, error); Dim() int; Model() string }` · `embed.NewFake(dim int) Embedder` (determinista a partir del texto) · `embed.NewOllama(baseURL, model string) Embedder` · `embed.TopK(q []float32, vecs [][]float32, k int) []Hit` · `embed.Encode(v []float32) []byte` · `embed.Decode(b []byte) ([]float32, error)`
 - **Terminado cuando:**
   - [x] Propiedades: ida y vuelta del códec; `TopK` coincide con ordenar todo por coseno.
-  - [ ] Adaptador de Ollama probado con respuestas grabadas; dimensión leída del modelo.
+  - [x] Adaptador de Ollama probado con respuestas grabadas; dimensión leída del modelo.
   - [x] `TestTopKLatencyBudget` (etiqueta `perf`): 50.000 vectores de 1.024 dimensiones, p95 ≤ 30 ms.
   - [x] Modelo de embeddings elegido y su etiqueta verificada en Ollama; si no existe la de architecture §13, plan B anotado en `open-questions.md` (Q-3).
 - **Verify:** `go test ./internal/embed/... -count=1 && go test -tags=perf ./internal/embed/... -count=1 -run TestTopKLatencyBudget`

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -67,30 +69,41 @@ const (
 )
 
 // Deps is what a Mind needs: the loaded world, its lore index and the model
-// that embedded it, the chat model and the database that receives one trace
-// row per turn (app.db). DecisionTimeout and TurnTimeout, if zero, are the
-// 4 s and 12 s of FR-24; tests shorten them.
+// that embedded it, the chat model, the database that receives one trace
+// row per turn (app.db) and the open sessions, where the background work
+// finds its session. DecisionTimeout and TurnTimeout, if zero, are the 4 s
+// and 12 s of FR-24; tests shorten them. InlineBackground runs a turn's
+// background work inside the turn, before done, which the fake provider
+// needs to be deterministic (Q-35).
 type Deps struct {
-	World           *world.Definition
-	Lore            *lore.Index
-	Embedder        embed.Embedder
-	LLM             llm.Client
-	TraceDB         *sql.DB
-	DecisionTimeout time.Duration
-	TurnTimeout     time.Duration
+	World            *world.Definition
+	Lore             *lore.Index
+	Embedder         embed.Embedder
+	LLM              llm.Client
+	TraceDB          *sql.DB
+	Sessions         Sessions
+	DecisionTimeout  time.Duration
+	TurnTimeout      time.Duration
+	InlineBackground bool
 }
 
 // Mind runs turns. It is safe for concurrent use by turns of different
 // sessions.
 type Mind struct {
-	world                        *world.Definition
-	aliases                      Aliases
-	names                        map[string]string
-	lore                         *lore.Index
-	loreByID                     map[string]lore.Entry
-	embedder                     embed.Embedder
-	llm                          llm.Client
-	traceDB                      *sql.DB
+	world            *world.Definition
+	aliases          Aliases
+	names            map[string]string
+	lore             *lore.Index
+	loreByID         map[string]lore.Entry
+	embedder         embed.Embedder
+	llm              llm.Client
+	traceDB          *sql.DB
+	sessions         Sessions
+	bg               *background
+	inlineBackground bool
+	// characters are the identifiers of every character, the owners whose
+	// new memories a turn queues.
+	characters                   []string
 	decisionTimeout, turnTimeout time.Duration
 }
 
@@ -98,7 +111,11 @@ type Mind struct {
 func New(d Deps) *Mind {
 	m := &Mind{world: d.World, aliases: NewAliases(d.World), names: entityNames(d.World), lore: d.Lore,
 		loreByID: map[string]lore.Entry{}, embedder: d.Embedder, llm: d.LLM, traceDB: d.TraceDB,
+		sessions: d.Sessions, bg: newBackground(), inlineBackground: d.InlineBackground,
 		decisionTimeout: d.DecisionTimeout, turnTimeout: d.TurnTimeout}
+	for _, id := range slices.Sorted(maps.Keys(d.World.Characters)) {
+		m.characters = append(m.characters, string(id))
+	}
 	for _, e := range d.Lore.Entries {
 		m.loreByID[e.ID] = e
 	}
@@ -199,6 +216,8 @@ type turn struct {
 // fallback line; a turn past the turn limit is cut wherever it is, with
 // what the engine applied kept (FR-24).
 func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, emit func(StreamEvent)) (TurnResult, error) {
+	m.bg.turnStarted()
+	defer m.bg.turnEnded()
 	ctx, cancel := context.WithTimeout(ctx, m.turnTimeout)
 	defer cancel()
 	t := &turn{Mind: m, sess: sess, in: in, emit: emit, span: trace.Start(in.TurnID)}
@@ -219,6 +238,11 @@ func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, em
 	if recErr := trace.Record(context.WithoutCancel(ctx), m.traceDB, tr); recErr != nil || err != nil {
 		return TurnResult{}, errors.Join(err, recErr)
 	}
+	queue := t.trace.Status == statusDone
+	if queue && m.inlineBackground {
+		m.EnqueueAfterTurn(sess.ID(), m.characters)
+		m.drain(context.WithoutCancel(ctx), sess.ID())
+	}
 	emit(StreamEvent{Type: eventDone, Data: turnDone{
 		TurnID:           in.TurnID,
 		PromptTokens:     tr.PromptTokensDecide + tr.PromptTokensSpeak,
@@ -226,6 +250,10 @@ func (m *Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, em
 		TTFTMs:           tr.Ms[trace.TTFT],
 		TotalMs:          tr.Ms[trace.Total],
 	}})
+	if queue && !m.inlineBackground {
+		// After done, so the player never waits for it.
+		m.EnqueueAfterTurn(sess.ID(), m.characters)
+	}
 	return res, nil
 }
 

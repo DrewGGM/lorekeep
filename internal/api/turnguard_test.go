@@ -242,7 +242,8 @@ func TestTurnOutlivesTheServerReadTimeout(t *testing.T) {
 	}
 	srv := httptest.NewUnstartedServer(api.New(api.Deps{
 		Store: store, World: def, Mode: "local", Provider: "fake",
-		Mind: mind.New(mind.Deps{World: def, Lore: noLore, Embedder: noLoreEmbedder, LLM: fakeModel(), TraceDB: store.AppDB()}),
+		Mind: mind.New(mind.Deps{World: def, Lore: noLore, Embedder: noLoreEmbedder, LLM: fakeModel(), TraceDB: store.AppDB(),
+			Sessions: store}),
 	}))
 	srv.Config.ReadTimeout = 100 * time.Millisecond
 	srv.Start()

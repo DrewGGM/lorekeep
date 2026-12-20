@@ -5,8 +5,10 @@ package memory
 import (
 	"database/sql"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"math"
+	"slices"
 )
 
 // float32Size is the bytes of one stored embedding component.
@@ -111,4 +113,48 @@ func decode(b []byte) []float32 {
 		v[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[float32Size*i:]))
 	}
 	return v
+}
+
+// Unembedded returns, oldest first, the memories of owners that have no
+// vector yet: the background work embeds them.
+func Unembedded(tx *sql.Tx, owners []string) ([]int64, error) {
+	rows, err := tx.Query(`SELECT id, owner_id FROM memory WHERE embedding IS NULL ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("memory: unembedded: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		var owner string
+		if err := rows.Scan(&id, &owner); err != nil {
+			return nil, fmt.Errorf("memory: unembedded: %w", err)
+		}
+		if slices.Contains(owners, owner) {
+			out = append(out, id)
+		}
+	}
+	return out, rows.Err()
+}
+
+// TextToEmbed returns the text of memory id if it still has no vector; the
+// boolean is false if it has one, or there is no such memory.
+func TextToEmbed(tx *sql.Tx, id int64) (string, bool, error) {
+	var text string
+	err := tx.QueryRow(`SELECT text FROM memory WHERE id = ? AND embedding IS NULL`, id).Scan(&text)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("memory: text of %d: %w", id, err)
+	}
+	return text, true, nil
+}
+
+// SetEmbedding stores vec as the vector of memory id, unless it has one.
+func SetEmbedding(tx *sql.Tx, id int64, vec []float32) error {
+	if _, err := tx.Exec(`UPDATE memory SET embedding = ? WHERE id = ? AND embedding IS NULL`, encode(vec), id); err != nil {
+		return fmt.Errorf("memory: embedding of %d: %w", id, err)
+	}
+	return nil
 }

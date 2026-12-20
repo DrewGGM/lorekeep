@@ -674,7 +674,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-036 Recuperación de lore con límites y avisos
 - [x] T-037 Puntuación y recuperación de memorias
 - [x] T-038 Armador de contexto con presupuesto
-- [ ] T-039 Cognición de fondo
+- [x] T-039 Cognición de fondo
 - [x] T-040 Reflexión
 - [ ] T-041 Adaptador alojado y validación de configuración
 - [ ] T-042 Interruptores de evaluación en la API
@@ -777,9 +777,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `(*Mind) EnqueueAfterTurn(sessID string, owners []string)` · `(*Mind) RunBackground(ctx context.Context)`
 - **Terminado cuando:**
-  - [ ] Al terminar el turno se encolan los embeddings de las memorias nuevas y la comprobación de reflexión por personaje; el turno siguiente no espera.
-  - [ ] Cola acotada: 256 embeddings por sesión (se descarta el más antiguo) y una reflexión pendiente por personaje; 3 intentos con espera creciente.
-  - [ ] Un trabajo cancelado por un turno se reencola.
+  - [x] Al terminar el turno se encolan los embeddings de las memorias nuevas y la comprobación de reflexión por personaje; el turno siguiente no espera.
+  - [x] Cola acotada: 256 embeddings por sesión (se descarta el más antiguo) y una reflexión pendiente por personaje; 3 intentos con espera creciente.
+  - [x] Un trabajo cancelado por un turno se reencola.
 - **Verify:** `go test ./internal/mind/... -count=1 -run TestBackground`
 - **Fuera de alcance:** la reflexión en sí (T-040)
 

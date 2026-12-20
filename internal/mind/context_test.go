@@ -349,7 +349,7 @@ func playTurn(t *testing.T, def *world.Definition, idx *lore.Index, e embed.Embe
 		t.Fatal(err)
 	}
 	rec := &recordingLLM{Client: llm.NewFake(llm.DefaultFakeScript())}
-	m := New(Deps{World: def, Lore: idx, Embedder: e, LLM: rec, TraceDB: store.AppDB()})
+	m := New(Deps{World: def, Lore: idx, Embedder: e, LLM: rec, TraceDB: store.AppDB(), Sessions: store})
 	in := TurnInput{TurnID: "t-" + string(who), CharacterID: string(who), Text: line}
 	if _, err := m.Turn(context.Background(), sess, in, func(StreamEvent) {}); err != nil {
 		t.Fatalf("Turn: %v", err)

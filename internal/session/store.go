@@ -292,3 +292,13 @@ func applyMigration(db *sql.DB, name string, version int) error {
 	}
 	return tx.Commit()
 }
+
+// Opened returns the session id if the store has it open. Work that runs
+// after a request, such as the background cognition, finds a session this
+// way without its token; a deleted session is no longer found.
+func (s *Store) Opened(id string) (*Session, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sess, ok := s.open[id]
+	return sess, ok
+}

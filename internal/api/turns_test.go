@@ -119,7 +119,8 @@ func newTurnHarnessWith(t *testing.T, client llm.Client, turnTimeout time.Durati
 	srv := httptest.NewServer(api.New(api.Deps{
 		Store: store, World: def, Mode: "local", Provider: "fake",
 		Mind: mind.New(mind.Deps{
-			World: def, Lore: noLore, Embedder: noLoreEmbedder, LLM: rec, TraceDB: store.AppDB(), TurnTimeout: turnTimeout,
+			World: def, Lore: noLore, Embedder: noLoreEmbedder, LLM: rec, TraceDB: store.AppDB(), Sessions: store,
+			TurnTimeout: turnTimeout,
 		}),
 	}))
 	t.Cleanup(func() {

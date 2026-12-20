@@ -119,28 +119,53 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(cfg.dataDir, worldIndexFile)
+	idx, err := loadIndex(cfg.dataDir, def, entries, e)
+	if err != nil {
+		return err
+	}
+	store, err := session.OpenStore(cfg.dataDir)
+	if err != nil {
+		return err
+	}
+	m := mind.New(mind.Deps{
+		World: def, Lore: idx, Embedder: e, LLM: llm.NewScheduler(cfg.client(), 1), TraceDB: store.AppDB(),
+		Sessions: store, InlineBackground: cfg.provider == providerFake,
+	})
+	handler := api.WithClient(api.New(api.Deps{Store: store, World: def, Mode: cfg.mode, Provider: cfg.provider, Mind: m}),
+		os.DirFS(webDist))
+	run := listen
+	if *smoke {
+		run = smokeServe
+	}
+	err = withBackground(m, func() error { return run(cfg.addr, handler) })
+	return errors.Join(err, store.Close())
+}
+
+// withBackground runs m's background work while serve runs, and stops it,
+// waiting for the job in progress, before the sessions close under it.
+func withBackground(m *mind.Mind, serve func() error) error {
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { m.RunBackground(ctx); close(done) }()
+	err := serve()
+	stop()
+	<-done
+	return err
+}
+
+// loadIndex is the world index in dataDir, built first if it has to be,
+// and says on the standard output what it did.
+func loadIndex(dataDir string, def *world.Definition, entries []lore.Entry, e embed.Embedder) (*lore.Index, error) {
+	path := filepath.Join(dataDir, worldIndexFile)
 	idx, why, err := worldIndex(path, def, entries, e)
 	if why != "" {
 		fmt.Printf("lorekeep: built the world index %s: %s\n", path, why)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	fmt.Printf("lorekeep: world index of %d lore entries embedded with %s\n", len(idx.Entries), idx.Model)
-	store, err := session.OpenStore(cfg.dataDir)
-	if err != nil {
-		return err
-	}
-	handler := api.WithClient(api.New(api.Deps{
-		Store: store, World: def, Mode: cfg.mode, Provider: cfg.provider,
-		Mind: mind.New(mind.Deps{World: def, Lore: idx, Embedder: e, LLM: cfg.client(), TraceDB: store.AppDB()}),
-	}), os.DirFS(webDist))
-	run := listen
-	if *smoke {
-		run = smokeServe
-	}
-	return errors.Join(run(cfg.addr, handler), store.Close())
+	return idx, nil
 }
 
 // worldIndex reads the world index at path, first building it with e when

@@ -214,7 +214,8 @@ func TestObserveTurnAdvancesTheClockAndObservesTheTick(t *testing.T) {
 	if err := sess.Tx(context.Background(), func(tx *sql.Tx) error { return SaveState(tx, start, nil, "seed") }); err != nil {
 		t.Fatalf("SaveState: %v", err)
 	}
-	m := New(Deps{World: def, Lore: &lore.Index{Dim: testDim}, Embedder: embed.NewFake(testDim), LLM: llm.NewFake(llm.DefaultFakeScript()), TraceDB: store.AppDB()})
+	m := New(Deps{World: def, Lore: &lore.Index{Dim: testDim}, Embedder: embed.NewFake(testDim), LLM: llm.NewFake(llm.DefaultFakeScript()),
+		TraceDB: store.AppDB(), Sessions: store})
 	in := TurnInput{TurnID: "t-1", CharacterID: "maren", Text: "Go. [[propose:move_to:causeway_head]] [[propose:fly_to]]"}
 	if _, err := m.Turn(context.Background(), sess, in, func(StreamEvent) {}); err != nil {
 		t.Fatalf("Turn: %v", err)

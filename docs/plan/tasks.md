@@ -378,7 +378,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 
 - [x] T-017 Idempotencia y turno en curso
-- [ ] T-018 Entregar y tomar objetos
+- [x] T-018 Entregar y tomar objetos
 - [ ] T-019 Gramática de reglas, acceso y disparadores
 - [ ] T-020 Confianza, compartir lore, compromisos y esperar
 - [ ] T-021 Prueba de propiedades de los invariantes
@@ -422,9 +422,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/world/items.go`, `internal/world/items_test.go`, `internal/world/catalog.go` (solo el registro de las dos acciones)
 - **No tocar:** `internal/world/types.go`, `internal/world/apply.go`
 - **Terminado cuando:**
-  - [ ] Pruebas primero para `give_item` y `take_item` con cada precondición de architecture §11 y una fila por código de rechazo.
-  - [ ] Dado un `item_id` inexistente, `UNKNOWN_ENTITY` y estado sin cambios (AC-8).
-  - [ ] Eventos `item_given` e `item_taken` con actor, lugar y destinatario.
+  - [x] Pruebas primero para `give_item` y `take_item` con cada precondición de architecture §11 y una fila por código de rechazo.
+  - [x] Dado un `item_id` inexistente, `UNKNOWN_ENTITY` y estado sin cambios (AC-8).
+  - [x] Eventos `item_given` e `item_taken` con actor, lugar y destinatario.
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestGiveItem|TestTakeItem'`
 - **Fuera de alcance:** reglas de entrega de `rules.yaml` (T-019)
 

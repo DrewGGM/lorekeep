@@ -295,8 +295,8 @@ func TestDecisionSchemaLimits(t *testing.T) {
 
 func TestDecisionSchemaOffersActorActions(t *testing.T) {
 	got := branches(parseSchema(t, DecisionSchema(fixture(), "maren")))
-	if len(got) != 2 {
-		t.Errorf("action types = %v, want move_to and end_conversation", slices.Collect(maps.Keys(got)))
+	if len(got) != 4 {
+		t.Errorf("action types = %v, want move_to, end_conversation, give_item and take_item", slices.Collect(maps.Keys(got)))
 	}
 	move, ok := got["move_to"]
 	if !ok {

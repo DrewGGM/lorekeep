@@ -48,6 +48,18 @@ var catalog = []actionSpec{
 		actors: byCharacter,
 		apply:  applyEndConversation,
 	},
+	{
+		typ:    actGiveItem,
+		actors: byCharacter | byPlayer,
+		args:   []argSpec{{name: "item_id", options: heldItems}, {name: "to", options: othersHere}},
+		apply:  applyGiveItem,
+	},
+	{
+		typ:    actTakeItem,
+		actors: byCharacter | byPlayer,
+		args:   []argSpec{{name: "item_id", options: takeableItems}},
+		apply:  applyTakeItem,
+	},
 }
 
 // moods colour the speech phase only; the engine never reads them.

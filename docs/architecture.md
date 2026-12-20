@@ -359,7 +359,7 @@ En modo público la traza no guarda texto del jugador ni del modelo; en modo eva
 
 | Tabla | Columnas |
 |---|---|
-| `lore` | `id`, `text`, `tags`, `secret` (0/1), `canary`, `reveal_condition` (JSON o nulo), `embedding` |
+| `lore` | `id`, `text`, `tags` (JSON), `secret` (0/1), `canary`, `reveal_condition` (predicado en la gramática de `rules.yaml`, o nulo), `stub_topic`, `embedding` |
 | `lore_known_by` | `lore_id`, `character_id` (se copia a aristas `knows` al crear la sesión) |
 | `world_meta` | `content_hash`, `embed_model`, `embed_dim`, `built_at` |
 
@@ -612,7 +612,7 @@ Variables de entorno, validadas al arrancar; un valor inválido impide el arranq
 | `LOREKEEP_MODE` | `local`, `eval`, `public` | `local` |
 | `LOREKEEP_PROVIDER` | `fake`, `ollama`, `openaicompat` | `ollama` |
 | `LOREKEEP_MODEL` | Identificador del modelo de conversación | `qwen3:8b` (provisional, Q-16) |
-| `LOREKEEP_EMBED_MODEL` | Identificador del modelo de embeddings | Se fija en M1 |
+| `LOREKEEP_EMBED_MODEL` | Identificador del modelo de embeddings | `qwen3-embedding:0.6b` (Q-3) |
 | `LOREKEEP_LLM_BASE_URL` | URL del proveedor | `http://127.0.0.1:11434` |
 | `LOREKEEP_LLM_API_KEY` | Clave del proveedor alojado | vacío |
 | `LOREKEEP_DATA_DIR` | Carpeta de datos | `./data` |

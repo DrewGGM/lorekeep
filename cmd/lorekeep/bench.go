@@ -73,7 +73,7 @@ func benchCmd(args []string) error {
 func benchAll(set *benchSet, models []lockedModel, out string) ([]string, error) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	o := ollamaAPI{base: envOr("LOREKEEP_LLM_BASE_URL", "http://127.0.0.1:11434")}
+	o := ollamaAPI{base: envOr("LOREKEEP_LLM_BASE_URL", defaultBaseURL)}
 	var failed []string
 	for _, m := range models {
 		res, err := benchModel(ctx, o, set, m)

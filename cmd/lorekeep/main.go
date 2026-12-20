@@ -25,9 +25,10 @@ import (
 )
 
 const (
-	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>] | bench (--model <tag> | --from-lock <path>) [--check] [--out <dir>] | world validate <dir> [--strict]"
+	usage          = "usage: lorekeep version | serve [--provider fake|ollama] [--smoke] | trace stats [--since <duration>] | bench (--model <tag> | --from-lock <path>) [--check] [--out <dir>] | world validate <dir> [--strict] | world build <dir> [--provider fake|ollama] [--out <file>]"
 	providerFake   = "fake"
 	providerOllama = "ollama"
+	defaultBaseURL = "http://127.0.0.1:11434"
 	// ollamaNumCtx is the local context size that architecture section 6
 	// budgets for: 2,250 prompt tokens plus both replies, with room to spare.
 	ollamaNumCtx = 4096
@@ -98,12 +99,12 @@ func serve(args []string) error {
 		dataDir:  envOr("LOREKEEP_DATA_DIR", "data"),
 		provider: *provider,
 		model:    envOr("LOREKEEP_MODEL", "qwen3:8b"),
-		baseURL:  envOr("LOREKEEP_LLM_BASE_URL", "http://127.0.0.1:11434"),
+		baseURL:  envOr("LOREKEEP_LLM_BASE_URL", defaultBaseURL),
 	}
 	if err := cfg.check(); err != nil {
 		return err
 	}
-	def, err := loadWorld("worlddata")
+	def, _, err := loadWorld("worlddata")
 	if err != nil {
 		return err
 	}

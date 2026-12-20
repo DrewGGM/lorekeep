@@ -25,6 +25,7 @@ const (
 	rulesFile      = "rules.yaml"
 	characterFiles = "characters/*.yaml"
 	variantFiles   = "variants/*.yaml"
+	loreFiles      = "lore/*.yaml"
 	yamlExt        = ".yaml"
 
 	// scheduleDays is how many days of schedule a new session plans: the
@@ -104,7 +105,9 @@ type variantEntry struct {
 // It fails only on a required file that is missing or a file that is not
 // the YAML it should be; Validate finds everything else, including what
 // Load could not build, such as a predicate that does not parse.
-// ContentHash covers every file read, in reading order.
+// ContentHash covers every file read, in reading order, and the lore files,
+// which package lore reads: a change to the lore must change the hash too,
+// or a world index built from old lore would pass for current.
 func Load(fsys fs.FS) (*Definition, error) {
 	l := &loader{fsys: fsys, hash: sha256.New()}
 	def := &Definition{
@@ -123,6 +126,9 @@ func Load(fsys fs.FS) (*Definition, error) {
 		if err := step(def); err != nil {
 			return nil, err
 		}
+	}
+	if err := l.hashLore(); err != nil {
+		return nil, err
 	}
 	def.loadProblems = l.problems
 	def.ContentHash = hex.EncodeToString(l.hash.Sum(nil))
@@ -328,6 +334,19 @@ func (l *loader) variants(def *Definition) error {
 	return nil
 }
 
+func (l *loader) hashLore() error {
+	// As for characters: a constant pattern, a sorted result.
+	names, _ := fs.Glob(l.fsys, loreFiles)
+	for _, name := range names {
+		data, err := fs.ReadFile(l.fsys, name)
+		if err != nil {
+			return err
+		}
+		l.hashFile(name, data)
+	}
+	return nil
+}
+
 // predicate parses src, recording a problem if it does not parse.
 func (l *loader) predicate(file, field, src string) (Predicate, bool) {
 	p, err := ParsePredicate(src)
@@ -360,10 +379,7 @@ func (l *loader) decode(name string, v any) error {
 	if err != nil {
 		return err
 	}
-	// Name and length go into the hash too, so moving bytes from one file to
-	// the next still changes it.
-	l.hash.Write(fmt.Appendf(nil, "%s %d\n", name, len(data)))
-	l.hash.Write(data)
+	l.hashFile(name, data)
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	// A file with only comments decodes to io.EOF: it holds nothing yet.
@@ -371,6 +387,13 @@ func (l *loader) decode(name string, v any) error {
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	return nil
+}
+
+// hashFile adds one file to the content hash. Name and length go in too, so
+// moving bytes from one file to the next still changes it.
+func (l *loader) hashFile(name string, data []byte) {
+	l.hash.Write(fmt.Appendf(nil, "%s %d\n", name, len(data)))
+	l.hash.Write(data)
 }
 
 func (p placement) String() string {

@@ -140,3 +140,22 @@ func TestLoadContentHashChangesWithOneByte(t *testing.T) {
 		t.Error("changing one byte left ContentHash unchanged")
 	}
 }
+
+// The lore is read by package lore, not by Load, but it is world content:
+// the world index checks this hash.
+func TestLoadContentHashCoversTheLore(t *testing.T) {
+	fsys := miniWorld()
+	fsys["lore/common.yaml"] = &fstest.MapFile{Data: []byte("entries: []\n")}
+	base, err := Load(fsys)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	fsys["lore/common.yaml"] = &fstest.MapFile{Data: []byte("entries: [] \n")}
+	changed, err := Load(fsys)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if changed.ContentHash == base.ContentHash {
+		t.Error("changing a lore file left ContentHash unchanged")
+	}
+}

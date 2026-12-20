@@ -94,9 +94,12 @@ func (v *validator) entry(e Entry, characters []string) {
 	if len(e.KnownBy) == 0 {
 		v.add(e, fieldKnownBy, "", "nobody knows it")
 	}
-	for _, who := range e.KnownBy {
+	for i, who := range e.KnownBy {
 		if !slices.Contains(characters, who) {
 			v.add(e, fieldKnownBy, who, "unknown character")
+		}
+		if slices.Contains(e.KnownBy[:i], who) {
+			v.add(e, fieldKnownBy, who, "listed twice")
 		}
 	}
 	if e.Reveal != "" {

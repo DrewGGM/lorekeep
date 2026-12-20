@@ -626,12 +626,12 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/session/worldindex.go`, `internal/session/migrations/world/0001_init.sql`, `internal/lore/index.go`, `internal/lore/index_test.go`, `cmd/lorekeep/world.go`
 - **No tocar:** `worlddata/**`
 - **Interfaces:**
-  - *Produce:* `session.CreateWorldIndex(path string) (*sql.DB, error)` · `session.OpenWorldIndex(path string) (*sql.DB, error)` · `lore.Build(ctx context.Context, db *sql.DB, entries []Entry, e embed.Embedder, contentHash string) error` · `lore.OpenIndex(db *sql.DB) (*Index, error)` · subcomando `lorekeep world build <dir>`
+  - *Produce:* `session.CreateWorldIndex(path string) (*sql.DB, error)` · `session.OpenWorldIndex(path string) (*sql.DB, error)` · `lore.Build(ctx context.Context, db *sql.DB, entries []Entry, e embed.Embedder, contentHash string) error` · `lore.OpenIndex(db *sql.DB, contentHash string) (*Index, error)` (Q-26) · subcomando `lorekeep world build <dir>`
 - **Terminado cuando:**
-  - [ ] `data/world.db` con `lore`, `lore_known_by` y `world_meta` (`content_hash`, `embed_model`, `embed_dim`, `built_at`).
-  - [ ] Construir dos veces con el embebedor simulado da el mismo contenido salvo `built_at`.
-  - [ ] `OpenIndex` falla si `content_hash` no coincide con el del mundo cargado.
-- **Verify:** `go test ./internal/lore/... -count=1 -run TestBuild`
+  - [x] `data/world.db` con `lore`, `lore_known_by` y `world_meta` (`content_hash`, `embed_model`, `embed_dim`, `built_at`).
+  - [x] Construir dos veces con el embebedor simulado da el mismo contenido salvo `built_at`.
+  - [x] `OpenIndex` falla si `content_hash` no coincide con el del mundo cargado.
+- **Verify:** `go test ./internal/lore/... -count=1 -run 'TestBuild|TestOpenIndex|TestOpenWorldIndex'`
 - **Fuera de alcance:** recuperación (T-036)
 
 ---

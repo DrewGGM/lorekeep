@@ -153,6 +153,8 @@ func entryCases() []rejectCase {
 			want: []string{`lore/z_extra.yaml: salt.reveal: "trust(self) > 1": predicate: at 10: expected ","`}},
 		{name: "known by an unknown character", file: "lore/z_extra.yaml", data: entry("salt", "Salt.", "    known_by: [maren, ghost]\n"),
 			want: []string{`lore/z_extra.yaml: salt.known_by: "ghost": unknown character`}},
+		{name: "a knower listed twice", file: "lore/z_extra.yaml", data: entry("salt", "Salt.", "    known_by: [maren, maren]\n"),
+			want: []string{`lore/z_extra.yaml: salt.known_by: "maren": listed twice`}},
 	}
 }
 

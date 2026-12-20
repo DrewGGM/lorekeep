@@ -348,7 +348,7 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - [ ] El esquema de decisión pide el ánimo antes que las acciones (orden de propiedades estable, no el de las claves ordenadas de `encoding/json`) y ofrece una forma explícita de no actuar que el motor no aplica ni registra como evento.
   - [ ] Las instrucciones de decisión de `mind` y del banco son el mismo texto, con `PromptVersion` y `version` del banco nuevos.
   - [ ] `bench_test.go` cubre que no actuar cuenta como válido en una frase sin acción y como inválido en una que pide una.
-  - [ ] El banco completo con `qwen3:4b` acierta al menos la mitad de las frases de cada clase (sin acción, `move_to`, `end_conversation`); las tres cifras van en el commit, declaradas con GPU compartida si lo está.
+  - [ ] El banco completo con `qwen3:8b` acierta al menos la mitad de las frases de cada clase (sin acción, `move_to`, `end_conversation`); las tres cifras van en el commit, declaradas con GPU compartida si lo está.
 - **Verify:** `go test ./... -count=1 && go test -tags=integration ./internal/api/... -count=1`
 - **Fuera de alcance:** fijar el modelo (T-016), la acción `wait` del jugador (T-020)
 - **Riesgo → mitigación:** cambiar el formato sin mejorar la validez → si el banco no alcanza la mitad en alguna clase, se anota en Q-15 y T-016 aplica el plan B de R-2 tal como está escrito.

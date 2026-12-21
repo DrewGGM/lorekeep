@@ -9,6 +9,8 @@ import httpx
 
 from lorekeep_eval import results, runner, script, server
 from lorekeep_eval.client import ApiError, Client, TurnTranscript
+from lorekeep_eval.metrics import score_file
+from lorekeep_eval.metrics.sessions import MetricsError
 from lorekeep_eval.runner import RunConfig, RunError
 from lorekeep_eval.script import ScriptError
 from lorekeep_eval.server import PinError, ServerError
@@ -27,9 +29,19 @@ def main(argv: list[str] | None = None) -> int:
             return _run(args)
         if args.command == "check-results":
             return _check_results(args)
+        if args.command == "score":
+            return _score(args.results)
         return run_smoke(args.twice)
     # The HTTP errors are a server or an Ollama that stopped answering.
-    except (RunError, ScriptError, PinError, ServerError, ApiError, httpx.HTTPError) as e:
+    except (
+        RunError,
+        ScriptError,
+        PinError,
+        ServerError,
+        MetricsError,
+        ApiError,
+        httpx.HTTPError,
+    ) as e:
         print(f"lorekeep-eval: {e}", file=sys.stderr)
         return 1
 
@@ -55,6 +67,10 @@ def _parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check-results", help="fail unless a suite's results are complete")
     _selection(check, "comma-separated, e.g. B0,B1; every arm the suite's run plan needs")
     check.add_argument("--model", action="append", help="check this model only; repeatable")
+    score = commands.add_parser(
+        "score", help="score result files again from their transcripts under eval/runs/"
+    )
+    score.add_argument("results", nargs="+", type=Path, help="result files to score in place")
     return parser
 
 
@@ -86,8 +102,16 @@ def _run(args: argparse.Namespace) -> int:
         max_cost_usd=args.max_cost_usd,
         live_filler=args.live_filler,
     )
+    # A run stopped by an error still writes its finished arms, unscored:
+    # `score` scores them.
     written = runner.run(cfg, runner.Paths.of(server.repo_root()))
-    for path in written:
+    return _score(written)
+
+
+def _score(paths: list[Path]) -> int:
+    root = server.repo_root()
+    for path in paths:
+        score_file(path, root)
         print(f"wrote {path}")
     return 0
 

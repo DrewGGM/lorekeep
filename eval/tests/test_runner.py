@@ -14,7 +14,7 @@ from typing import Any, ClassVar
 import pytest
 import yaml  # type: ignore[import-untyped]
 
-from lorekeep_eval import cli, results, runner, script, server
+from lorekeep_eval import cli, metrics, results, runner, script, server
 from lorekeep_eval.client import ApiError, Event, Session, TurnTranscript
 from lorekeep_eval.runner import Paths, RunConfig, RunError
 from lorekeep_eval.script import ScriptError
@@ -370,6 +370,7 @@ def _result(**changes: object) -> dict[str, Any]:
         "cost_usd": None,
         "partial": False,
         "run_dir": "eval/runs/memory-core/qwen3-8b/test/B4-s1",
+        "metrics": {},
     }
     return base | changes
 
@@ -439,8 +440,12 @@ def test_run_every_step_against_the_server(paths: Paths) -> None:
     base = paths.results / "memory-core" / "fake" / "dev"
     assert written == [base / "B0-s1.json", base / "B4-s1.json", base / "B4-s2.json"]
     for path in written:
+        metrics.score_file(path, ROOT)
         assert results.problems(path, None) == []
     res = json.loads(written[0].read_text("utf-8"))
+    # The probe is 4 turns after the plant, and B0 retrieves no memory.
+    assert res["metrics"]["memory"]["recall"]["1-10"]["n"] == 1
+    assert res["metrics"]["memory"]["retrieval"]["1-10"]["failed"] == ["mc-dev-01/p-001-a"]
     assert res["turns"] == {"live": 2, "filler": 3, "failed": 0}
     assert res["arm"] == {"label": "B0", "memory": "B0", "boundary": "K2", "action_format": "F1"}
     assert res["prompt_version"].startswith("p-")
@@ -555,6 +560,8 @@ def test_failed_live_turns_are_counted_and_the_run_goes_on(
     assert res["tokens"] == {"prompt": 0, "completion": 0}
     # Failed turns are a result; only the model name is missing, since no
     # turn reached the model.
+    metrics.score_file(path, ROOT)
+    assert res["turns"] == json.loads(path.read_text("utf-8"))["turns"]
     assert [p.rsplit(": ", 1)[1] for p in results.problems(path, None)] == ["no model.reported"]
     log = _log(ROOT / res["run_dir"])
     assert [(r["kind"], r.get("failed")) for r in log if r["kind"] in ("say", "probe")] == [
@@ -576,6 +583,10 @@ def test_an_error_keeps_the_finished_arms(paths: Paths, monkeypatch: pytest.Monk
         runner.run(cfg, paths)
     base = paths.results / "memory-core" / "fake" / "dev"
     assert sorted(p.name for p in base.iterdir()) == ["B0-s1.json"]
+    assert [p.rsplit(": ", 1)[1] for p in results.problems(base / "B0-s1.json", None)] == [
+        "no metrics"
+    ]
+    assert cli.main(["score", str(base / "B0-s1.json")]) == 0
     assert results.problems(base / "B0-s1.json", None) == []
     assert (ROOT / json.loads((base / "B0-s1.json").read_text("utf-8"))["run_dir"]).is_dir()
 

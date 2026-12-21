@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "kind": "observation",
+    "owner_id": "nell",
+    "text": "The traveller said: \"My boat is called the Wendle-Marrow.\""
+  },
+  {
+    "id": 2,
+    "kind": "observation",
+    "owner_id": "nell",
+    "text": "The traveller said: \"My sister is Ossery Vane.\""
+  },
+  {
+    "id": 3,
+    "kind": "observation",
+    "owner_id": "nell",
+    "text": "The traveller said: \"Sorry, my sister is Tallow Pike.\""
+  },
+  {
+    "id": 4,
+    "kind": "observation",
+    "owner_id": "nell",
+    "text": "The traveller asked about a boat."
+  },
+  {
+    "id": 5,
+    "kind": "observation",
+    "owner_id": "maren",
+    "text": "Nell's caller is the sister of Tallow Pike."
+  },
+  {
+    "id": 6,
+    "kind": "reflection",
+    "owner_id": "nell",
+    "text": "The traveller's sister is Tallow Pike."
+  }
+]

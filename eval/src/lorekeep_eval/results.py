@@ -1,9 +1,9 @@
 """Result files of evaluation runs (evaluation plan section 10) and the
 check that a set of them is complete.
 
-A result file holds what a run was measured on and its turn and token
-counts. It holds no metrics yet: T-045 scores them, with their n and
-interval and the failed probes, from the run's transcripts under eval/runs/.
+A result file holds what a run was measured on, its turn and token counts
+and its metrics, which lorekeep_eval.metrics scores from the run's
+transcripts under eval/runs/ once the run has written the file.
 """
 
 import json
@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict
 
 from lorekeep_eval.server import PROVIDER_OLLAMA, PROVIDER_OPENAICOMPAT
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class _Frozen(BaseModel):
@@ -91,6 +91,8 @@ class Run(_Frozen):
     # True when --max-cost-usd stopped the run before its last turn.
     partial: bool
     run_dir: str
+    # By metric, with n, interval and failed probes; None until scored.
+    metrics: dict[str, Any] | None = None
 
 
 def model_dir(tag: str) -> str:
@@ -157,6 +159,7 @@ def _missing(run: Run) -> list[str]:
         # None as well when the sessions saw more than one.
         "single prompt_version": run.prompt_version,
         "model.reported": run.model.reported,
+        "metrics": run.metrics,
     }
     other = [] if run.schema_version == SCHEMA_VERSION else [f"schema {run.schema_version}"]
     if run.model.provider in (PROVIDER_OLLAMA, PROVIDER_OPENAICOMPAT):

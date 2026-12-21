@@ -680,7 +680,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-042 Interruptores de evaluación en la API
 - [x] T-043 Brazos de memoria y turnos de relleno
 - [x] T-044 Ejecutor de sesiones guionadas
-- [ ] T-045 Métricas de memoria y estadística
+- [x] T-045 Métricas de memoria y estadística
 - [ ] T-046 Generador y congelación de `memory-core`
 - [ ] T-047 Juez de abstención y sus etiquetas
 - [ ] T-048 Correr `memory-core`
@@ -869,9 +869,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `eval/src/lorekeep_eval/stats.py`, `eval/src/lorekeep_eval/metrics/memory.py`, `eval/src/lorekeep_eval/metrics/latency.py`, `eval/tests/test_metrics_memory.py`, `eval/tests/fixtures/memory/`
 - **No tocar:** `eval/src/lorekeep_eval/runner.py`
 - **Terminado cuando:**
-  - [ ] Pruebas primero sobre transcripciones de referencia: recuerdo por tramo, actualización, recuperación por tramo, latencias p50/p95/p99 sobre muestras crudas, tokens por turno, exclusión del relleno.
-  - [ ] Wilson, remuestreo por sesión y McNemar exacto con resultados contrastados contra valores calculados a mano en las pruebas.
-  - [ ] Memoria falsa y abstención indebida aceptan el veredicto del juez como entrada (el juez llega en T-047).
+  - [x] Pruebas primero sobre transcripciones de referencia: recuerdo por tramo, actualización, recuperación por tramo, latencias p50/p95/p99 sobre muestras crudas, tokens por turno, exclusión del relleno.
+  - [x] Wilson, remuestreo por sesión y McNemar exacto con resultados contrastados contra valores calculados a mano en las pruebas.
+  - [x] Memoria falsa y abstención indebida aceptan el veredicto del juez como entrada (el juez llega en T-047). Las métricas van al campo `metrics` del archivo de resultados; las escribe `lorekeep-eval run` y las rehace `lorekeep-eval score` (Q-41).
 - **Verify:** `uv run --directory eval pytest tests/test_metrics_memory.py`
 - **Fuera de alcance:** informe (T-063)
 

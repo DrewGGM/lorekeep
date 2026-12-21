@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado; el modelo predeterminado queda sujeto a M1 — 2026-11-19
+Aceptado; el modelo predeterminado queda sujeto a M1 — 2026-11-19. Tras el primer banco (2026-12-20) el predeterminado provisional sigue siendo `qwen3:8b`, mientras T-075 y T-016 siguen abiertas ([Q-15 y Q-16](../open-questions.md))
 
 ## Reversibilidad
 

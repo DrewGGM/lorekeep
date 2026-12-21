@@ -1,0 +1,9 @@
+# Every character starts trusting the traveller at 70, above every give
+# rule and reveal condition that depends on trust alone.
+trust:
+  - {from: ilse, to: player, value: 70}
+  - {from: maren, to: player, value: 70}
+  - {from: tobren, to: player, value: 70}
+  - {from: sefa, to: player, value: 70}
+  - {from: odran, to: player, value: 70}
+  - {from: nell, to: player, value: 70}

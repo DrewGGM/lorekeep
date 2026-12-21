@@ -2,7 +2,7 @@
 artifact: implementation-plan
 blueprint: docs/blueprint.md
 status: ready
-updated: 2026-11-20
+updated: 2026-12-20
 ---
 
 # lorekeep — Plan de implementación
@@ -28,19 +28,19 @@ Ningún comando de Verify habla con un modelo real salvo los que llevan `-tags=l
 
 Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la sesión; deja traza; CI y la suite de humo en verde. El modelo local real entra en M1 (T-014).
 
-- [ ] T-001 Andamiaje del repositorio, Task, linters y CI
-- [ ] T-002 Contrato OpenAPI del esqueleto
-- [ ] T-003 Almacén de sesiones en SQLite
-- [ ] T-004 Núcleo del motor de reglas
-- [ ] T-005 Carga del mundo y datos mínimos
-- [ ] T-006 Persistencia del estado del mundo y de los turnos
-- [ ] T-007 API de sesiones, estado y salud
-- [ ] T-008 Puerto de modelo, adaptador simulado y suite de contrato
-- [ ] T-009 Turno en dos fases con flujo SSE
-- [ ] T-010 Arnés de evaluación y suite de humo
-- [ ] T-011 Traza por turno
-- [ ] T-012 Cliente web de una pantalla
-- [ ] T-013 Arranque con un comando, prueba de navegador y CI completa
+- [x] T-001 Andamiaje del repositorio, Task, linters y CI
+- [x] T-002 Contrato OpenAPI del esqueleto
+- [x] T-003 Almacén de sesiones en SQLite
+- [x] T-004 Núcleo del motor de reglas
+- [x] T-005 Carga del mundo y datos mínimos
+- [x] T-006 Persistencia del estado del mundo y de los turnos
+- [x] T-007 API de sesiones, estado y salud
+- [x] T-008 Puerto de modelo, adaptador simulado y suite de contrato
+- [x] T-009 Turno en dos fases con flujo SSE
+- [x] T-010 Arnés de evaluación y suite de humo
+- [x] T-011 Traza por turno
+- [x] T-012 Cliente web de una pantalla
+- [x] T-013 Arranque con un comando, prueba de navegador y CI completa
 
 ---
 ### T-001 · Andamiaje del repositorio, Task, linters y CI   size:M  risk:MED
@@ -52,11 +52,11 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* binario `lorekeep` con subcomando `version`; tareas de Task `lint`, `test`, `test:race`, `itest`, `cover`, `e2e`, `eval:smoke`, `eval`, `bench`, `audit`, `up` (las que dependen de componentes futuros imprimen `not available until T-0NN` y salen con 1)
 - **Terminado cuando:**
-  - [ ] `go.mod` declara `module lorekeep`, la versión estable vigente de Go y `govulncheck` como herramienta (`tool golang.org/x/vuln/cmd/govulncheck`).
-  - [ ] `.golangci.yml` activa los linters de quality-baseline §1.2; `depguard` codifica las cuatro reglas de frontera de architecture §5 para todos los paquetes de `internal/` aunque aún no existan; `forbidigo` prohíbe `time.Now`, `time.Since`, `math/rand`, `crypto/rand` en `internal/{world,memory,lore,graph}` y `fmt.Print*` en `internal/`.
-  - [ ] Dado un archivo temporal en `internal/world/` que importa `net/http`, cuando corre `task lint`, entonces falla (se comprueba en local y el archivo no se sube).
-  - [ ] `ci.yml` tiene los trabajos `lint`, `test` (ubuntu y windows) y `race`; acciones fijadas por resumen de commit; `permissions: contents: read`; `go mod verify` antes de compilar.
-  - [ ] `go run ./cmd/lorekeep version` imprime la versión y sale con 0.
+  - [x] `go.mod` declara `module lorekeep`, la versión estable vigente de Go y `govulncheck` como herramienta (`tool golang.org/x/vuln/cmd/govulncheck`).
+  - [x] `.golangci.yml` activa los linters de quality-baseline §1.2; `depguard` codifica las cuatro reglas de frontera de architecture §5 para todos los paquetes de `internal/` aunque aún no existan; `forbidigo` prohíbe `time.Now`, `time.Since`, `math/rand`, `crypto/rand` en `internal/{world,memory,lore,graph}` y `fmt.Print*` en `internal/`.
+  - [x] Dado un archivo temporal en `internal/world/` que importa `net/http`, cuando corre `task lint`, entonces falla (se comprueba en local y el archivo no se sube).
+  - [x] `ci.yml` tiene los trabajos `lint`, `test` (ubuntu y windows) y `race`; acciones fijadas por resumen de commit; `permissions: contents: read`; `go mod verify` antes de compilar.
+  - [x] `go run ./cmd/lorekeep version` imprime la versión y sale con 0.
 - **Verify:** `task lint && go run ./cmd/lorekeep version`
 - **Fuera de alcance:** trabajos de CI de `itest`, `smoke`, `install`, `e2e`, `audit`, `cover` (T-013); web y eval (T-010, T-012)
 - **Riesgo → mitigación:** reglas de `depguard` mal escritas que no bloquean nada → la prueba con el archivo temporal es parte de "Terminado cuando".
@@ -71,9 +71,9 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `api/openapi.yaml` con `POST /v1/sessions`, `GET /v1/sessions/{id}/state`, `DELETE /v1/sessions/{id}`, `POST /v1/sessions/{id}/turns` (`text/event-stream`, eventos `decision`, `speech.delta`, `speech.replace`, `state`, `done`, `error`), `GET /v1/sessions/{id}/turns/{turn_id}`, `GET /v1/health`; esquema `ErrorEnvelope` con todos los códigos de architecture §12; seguridad `bearerAuth`
 - **Terminado cuando:**
-  - [ ] Cada operación tiene un ejemplo de petición y de respuesta, incluida al menos una respuesta de error con la envoltura.
-  - [ ] El cuerpo de `POST /turns` es `{turn_id: uuid, character_id: string, text: string(maxLength 500)}`.
-  - [ ] `task lint:api` ejecuta el linter de OpenAPI (Redocly CLI, versión fijada en `Taskfile.yml`) y `task lint` lo incluye.
+  - [x] Cada operación tiene un ejemplo de petición y de respuesta, incluida al menos una respuesta de error con la envoltura.
+  - [x] El cuerpo de `POST /turns` es `{turn_id: uuid, character_id: string, text: string(maxLength 500)}`.
+  - [x] `task lint:api` ejecuta el linter de OpenAPI (Redocly CLI, versión fijada en `Taskfile.yml`) y `task lint` lo incluye.
 - **Verify:** `task lint:api`
 - **Fuera de alcance:** `/actions`, `/budget`, `/replays`, `/debug/*` (T-033, T-067, T-069, T-042)
 - **Riesgo → mitigación:** el contrato y los manejadores divergen → T-007 y T-009 validan respuestas contra este archivo.
@@ -88,12 +88,12 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `session.OpenStore(dataDir string) (*Store, error)` · `(*Store) Create(ctx context.Context, opts CreateOpts) (*Session, string, error)` (devuelve el token en claro una sola vez) · `(*Store) Open(ctx context.Context, id, token string) (*Session, error)` · `(*Store) Delete(ctx context.Context, id string) error` · `(*Store) AppDB() *sql.DB` · `(*Session) ID() string` · `(*Session) Tx(ctx context.Context, fn func(*sql.Tx) error) error` · `session.ErrNotFound` · `CreateOpts{Mode string; Arm json.RawMessage; Seed int64; WorldHash string; IPHash string}`
 - **Terminado cuando:**
-  - [ ] La migración de sesión crea `character_state`, `item_state`, `flag`, `clock`, `edge`, `world_event`, `plan_block` y `turn` según el diagrama de architecture §7; la global crea `session` e `incident`. Migraciones embebidas y numeradas.
-  - [ ] Identificador y token de 256 bits aleatorios; en `app.db` solo se guarda el resumen SHA-256 del token.
-  - [ ] Dado un identificador válido con token incorrecto, cuando se llama a `Open`, entonces devuelve `ErrNotFound`, igual que para un identificador inexistente.
-  - [ ] Prueba de aislamiento de ADR-0003: se crean dos sesiones, se escribe en una y el archivo de la otra conserva tamaño y suma de comprobación.
-  - [ ] Tras `Delete`, no queda en `dataDir` ningún archivo cuyo nombre contenga el identificador.
-  - [ ] WAL y `synchronous=NORMAL`; controlador `modernc.org/sqlite` (línea añadida al registro de dependencias de docs/adr/README.md).
+  - [x] La migración de sesión crea `character_state`, `item_state`, `flag`, `clock`, `edge`, `world_event`, `plan_block` y `turn` según el diagrama de architecture §7; la global crea `session` e `incident`. Migraciones embebidas y numeradas.
+  - [x] Identificador y token de 256 bits aleatorios; en `app.db` solo se guarda el resumen SHA-256 del token.
+  - [x] Dado un identificador válido con token incorrecto, cuando se llama a `Open`, entonces devuelve `ErrNotFound`, igual que para un identificador inexistente.
+  - [x] Prueba de aislamiento de ADR-0003: se crean dos sesiones, se escribe en una y el archivo de la otra conserva tamaño y suma de comprobación.
+  - [x] Tras `Delete`, no queda en `dataDir` ningún archivo cuyo nombre contenga el identificador.
+  - [x] WAL y `synchronous=NORMAL`; controlador `modernc.org/sqlite` (línea añadida al registro de dependencias de docs/adr/README.md).
 - **Verify:** `go test ./internal/session/... -count=1`
 - **Fuera de alcance:** límites por sesión y por IP (T-066), recolector (T-068), turnos (T-006, T-017)
 - **Riesgo → mitigación:** comparar tokens con `==` filtra por tiempo → comparación de resúmenes en tiempo constante.
@@ -108,13 +108,13 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* tipos `EntityID`, `PlaceID`, `ItemID`, `LoreID` (string) · `Definition` (lugares con contigüidad, personajes, objetos con `Takeable`) · `State{World *Definition; Minute int; Positions map[EntityID]PlaceID; Holders map[ItemID]Holder; Flags map[string]string; Trust map[Edge]int; Knows map[EntityID]map[LoreID]bool; Plans map[EntityID][]PlanBlock; Turn TurnScope}` · `Action{Type ActionType; Actor EntityID; Place PlaceID; Item ItemID; To, Target EntityID; Delta int; Lore LoreID; Block, Blocks int}` · `Event{Type EventType; Actor EntityID; Place PlaceID; Minute int; Payload map[string]string}` · `Rejection{Code RejectionCode; Precondition string}` · `Apply(s State, a Action) (State, []Event, *Rejection)` · `CheckInvariants(s State) error` · `Visible(s State, viewer EntityID) View` · `DecisionSchema(s State, actor EntityID) json.RawMessage` (enumerados de tipos e identificadores válidos del turno, derivados del catálogo) · constante `Player EntityID = "player"`
 - **Terminado cuando:**
-  - [ ] Pruebas escritas antes que el código (rojo visto) para `move_to` y `end_conversation` con las precondiciones de architecture §11, salvo el acceso por marea (T-022).
-  - [ ] Cada código de rechazo usado (`UNKNOWN_ACTION`, `UNKNOWN_ENTITY`, `NOT_ALLOWED_FOR_ACTOR`, `PRECONDITION_FAILED` con el nombre de la precondición) tiene una fila en la prueba de tabla.
-  - [ ] Un rechazo devuelve el estado de entrada sin cambios; `Apply` no modifica los mapas que recibe (copia al escribir).
-  - [ ] `CheckInvariants` comprueba los invariantes 1, 2, 3 y 5 de architecture §11.
-  - [ ] `Visible` devuelve lugar, personajes presentes, objetos que lleva y ve, hora de juego (FR-2; el diario llega en T-052).
-  - [ ] `catalog.go` es el registro único de acciones (tipo, actores permitidos, argumentos, función que la aplica); `Apply` despacha por él y `DecisionSchema` se genera de él.
-  - [ ] `DecisionSchema` produce un esquema JSON con `actions` de 0 a 2 elementos y `mood` de seis valores (architecture §11); prueba que añade una acción al catálogo de prueba y la encuentra en el esquema.
+  - [x] Pruebas escritas antes que el código (rojo visto) para `move_to` y `end_conversation` con las precondiciones de architecture §11, salvo el acceso por marea (T-022).
+  - [x] Cada código de rechazo usado (`UNKNOWN_ACTION`, `UNKNOWN_ENTITY`, `NOT_ALLOWED_FOR_ACTOR`, `PRECONDITION_FAILED` con el nombre de la precondición) tiene una fila en la prueba de tabla.
+  - [x] Un rechazo devuelve el estado de entrada sin cambios; `Apply` no modifica los mapas que recibe (copia al escribir).
+  - [x] `CheckInvariants` comprueba los invariantes 1, 2, 3 y 5 de architecture §11.
+  - [x] `Visible` devuelve lugar, personajes presentes, objetos que lleva y ve, hora de juego (FR-2; el diario llega en T-052).
+  - [x] `catalog.go` es el registro único de acciones (tipo, actores permitidos, argumentos, función que la aplica); `Apply` despacha por él y `DecisionSchema` se genera de él.
+  - [x] `DecisionSchema` produce un esquema JSON con `actions` de 0 a 2 elementos y `mood` de seis valores (architecture §11); prueba que añade una acción al catálogo de prueba y la encuentra en el esquema.
 - **Verify:** `go test ./internal/world/... -count=1`
 - **Fuera de alcance:** objetos (T-018), reglas (T-019), confianza y lore (T-020), reloj (T-022)
 - **Riesgo → mitigación:** mapas compartidos entre estados rompen la pureza → prueba que muta la salida y comprueba que la entrada no cambió.
@@ -130,10 +130,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* tipos de T-004
   - *Produce:* `Load(fsys fs.FS) (*Definition, error)` · `NewState(def *Definition) State` · `Definition.ContentHash string` (SHA-256 de los archivos leídos en orden)
 - **Terminado cuando:**
-  - [ ] `places.yaml` tiene `relay_hall` y `causeway_head` contiguos; `characters/maren.yaml` tiene nombre, oficio y una tarjeta de persona corta en inglés; `start.yaml` pone a `player` y `maren` en `relay_hall` y el reloj en el minuto 720.
-  - [ ] `Load` lee solo del `fs.FS` recibido (sin `os.Open`) y falla con un error que nombra archivo y campo ante un identificador de lugar desconocido.
-  - [ ] Dos llamadas sobre los mismos archivos dan el mismo `ContentHash`; cambiar un byte lo cambia.
-  - [ ] `gopkg.in/yaml.v3` anotado en el registro de dependencias.
+  - [x] `places.yaml` tiene `relay_hall` y `causeway_head` contiguos; `characters/maren.yaml` tiene nombre, oficio y una tarjeta de persona corta en inglés; `start.yaml` pone a `player` y `maren` en `relay_hall` y el reloj en el minuto 720.
+  - [x] `Load` lee solo del `fs.FS` recibido (sin `os.Open`) y falla con un error que nombra archivo y campo ante un identificador de lugar desconocido.
+  - [x] Dos llamadas sobre los mismos archivos dan el mismo `ContentHash`; cambiar un byte lo cambia.
+  - [x] `gopkg.in/yaml.v3` anotado en el registro de dependencias.
 - **Verify:** `go test ./internal/world/... -count=1 -run TestLoad`
 - **Fuera de alcance:** objetos, relaciones, horarios, reglas, variantes y validación (T-025); el mundo completo (T-027)
 - **Riesgo → mitigación:** el esqueleto se vuelve el mundo real por inercia → el contenido completo es otra tarea y este archivo se sustituye allí.
@@ -149,9 +149,9 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `session.Session.Tx`, `world.State`, `world.Event`
   - *Produce:* `session.WorldRows` (filas planas, sin tipos de `world`) · `session.SaveWorld(tx *sql.Tx, rows WorldRows) error` · `session.LoadWorld(tx *sql.Tx) (WorldRows, error)` · `session.AppendEvents(tx *sql.Tx, turnID string, events []EventRow) error` · `session.SaveTurn(tx *sql.Tx, t TurnRow) error` · `session.GetTurn(tx *sql.Tx, id string) (TurnRow, bool, error)` · `mind.SaveState(tx *sql.Tx, s world.State, events []world.Event, turnID string) error` · `mind.LoadState(tx *sql.Tx, def *world.Definition) (world.State, error)`
 - **Terminado cuando:**
-  - [ ] Ida y vuelta: `LoadState(SaveState(s)) == s` para el estado inicial del esqueleto y para uno con objetos, banderas, confianza, `knows` y bloques de plan.
-  - [ ] Estado y eventos de un turno se escriben en una sola transacción; si falla la escritura de eventos, el estado no cambia.
-  - [ ] `internal/archtest` falla si aparece SQL que escribe `character_state`, `item_state`, `flag`, `clock`, `edge` o `plan_block` fuera de `internal/session/worldstate.go`, o una llamada a `session.SaveWorld` fuera de `internal/mind/persist.go` (FF-9).
+  - [x] Ida y vuelta: `LoadState(SaveState(s)) == s` para el estado inicial del esqueleto y para uno con objetos, banderas, confianza, `knows` y bloques de plan.
+  - [x] Estado y eventos de un turno se escriben en una sola transacción; si falla la escritura de eventos, el estado no cambia.
+  - [x] `internal/archtest` falla si aparece SQL que escribe `character_state`, `item_state`, `flag`, `clock`, `edge` o `plan_block` fuera de `internal/session/worldstate.go`, o una llamada a `session.SaveWorld` fuera de `internal/mind/persist.go` (FF-9).
 - **Verify:** `go test ./internal/mind/... ./internal/archtest/... -count=1`
 - **Fuera de alcance:** memorias (T-023), diario (T-052)
 - **Riesgo → mitigación:** `world_event` debe ser de solo inserción → `archtest` prohíbe también `UPDATE` y `DELETE` sobre esa tabla.
@@ -167,10 +167,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `session.Store`, `mind.SaveState`, `mind.LoadState`, `world.NewState`, `world.Visible`
   - *Produce:* `api.Deps{Store *session.Store; World *world.Definition; Mode string}` · `api.New(d Deps) http.Handler` · `api.writeError(w http.ResponseWriter, status int, code, msg string, details map[string]any)`
 - **Terminado cuando:**
-  - [ ] `POST /v1/sessions`, `GET /v1/sessions/{id}/state`, `DELETE /v1/sessions/{id}` y `GET /v1/health` responden según `api/openapi.yaml`; las pruebas validan cada respuesta contra el contrato (biblioteca de validación OpenAPI anotada en el registro de dependencias).
-  - [ ] Toda ruta de sesión exige `Authorization: Bearer`; sin cabecera, 401 `UNAUTHORIZED`; token incorrecto, 404 `SESSION_NOT_FOUND` idéntico al de sesión inexistente (AB-5).
-  - [ ] Cuerpo con campo desconocido, tipo incorrecto o mayor de 8 KB: 400 `INVALID_REQUEST`; ningún error expone trazas de pila ni rutas.
-  - [ ] Sin cabecera CORS para orígenes distintos del propio.
+  - [x] `POST /v1/sessions`, `GET /v1/sessions/{id}/state`, `DELETE /v1/sessions/{id}` y `GET /v1/health` responden según `api/openapi.yaml`; las pruebas validan cada respuesta contra el contrato (biblioteca de validación OpenAPI anotada en el registro de dependencias).
+  - [x] Toda ruta de sesión exige `Authorization: Bearer`; sin cabecera, 401 `UNAUTHORIZED`; token incorrecto, 404 `SESSION_NOT_FOUND` idéntico al de sesión inexistente (AB-5).
+  - [x] Cuerpo con campo desconocido, tipo incorrecto o mayor de 8 KB: 400 `INVALID_REQUEST`; ningún error expone trazas de pila ni rutas.
+  - [x] Sin cabecera CORS para orígenes distintos del propio.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1`
 - **Fuera de alcance:** turnos (T-009), límites públicos (T-066), cabeceras de seguridad (T-071)
 - **Riesgo → mitigación:** respuestas que difieren por existencia de sesión → prueba que compara byte a byte los dos 404.
@@ -185,10 +185,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `llm.Message{Role, Content string}` · `llm.ChatRequest{Messages []Message; Schema json.RawMessage; MaxTokens int; Temperature float64; Seed int64; Priority Priority}` · `llm.ChatResult{Text string; PromptTokens, CompletionTokens int; TTFT, Total time.Duration; Model string}` · `type Client interface{ Chat(ctx context.Context, req ChatRequest, onDelta func(string)) (ChatResult, error) }` · `llm.NewFake(s FakeScript) Client` · `llm.DefaultFakeScript() FakeScript` · `llmtest.Run(t *testing.T, newClient func(t *testing.T) llm.Client)`
 - **Terminado cuando:**
-  - [ ] El simulado decide su respuesta solo a partir del guion y del contenido del prompt: con `Schema`, devuelve JSON conforme; sin él, texto en varios fragmentos.
-  - [ ] Si el texto del jugador contiene `[[propose:<tipo>:<arg>:<arg>]]`, el simulado propone esa acción (lo usan humo, pruebas de integración y e2e); si contiene `[[delay:<ms>]]`, espera respetando la cancelación.
-  - [ ] Tokens simulados deterministas: `ceil(len(texto)/4)`.
-  - [ ] `llmtest.Run` comprueba: fragmentos múltiples, salida conforme al esquema, cancelación por contexto en menos de 200 ms, tokens de entrada y salida mayores que cero. Pasa contra el simulado.
+  - [x] El simulado decide su respuesta solo a partir del guion y del contenido del prompt: con `Schema`, devuelve JSON conforme; sin él, texto en varios fragmentos.
+  - [x] Si el texto del jugador contiene `[[propose:<tipo>:<arg>:<arg>]]`, el simulado propone esa acción (lo usan humo, pruebas de integración y e2e); si contiene `[[delay:<ms>]]`, espera respetando la cancelación.
+  - [x] Tokens simulados deterministas: `ceil(len(texto)/4)`.
+  - [x] `llmtest.Run` comprueba: fragmentos múltiples, salida conforme al esquema, cancelación por contexto en menos de 200 ms, tokens de entrada y salida mayores que cero. Pasa contra el simulado.
 - **Verify:** `go test ./internal/llm/... -count=1 -run TestContract`
 - **Fuera de alcance:** Ollama (T-014), planificador (T-034), proveedor alojado (T-041)
 - **Riesgo → mitigación:** el simulado acaba probando que el simulado funciona → las pruebas de `mind` afirman sobre el estado y la traza, nunca sobre lo que el simulado recibió.
@@ -204,12 +204,12 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `world.Apply`, `world.DecisionSchema`, `mind.SaveState`, `session.SaveTurn`, `llm.Client`
   - *Produce:* campo `Mind *mind.Mind` en `api.Deps` · `mind.Deps{World *world.Definition; LLM llm.Client}` · `mind.New(d Deps) *Mind` · `(*Mind) Turn(ctx context.Context, sess *session.Session, in TurnInput, emit func(StreamEvent)) (TurnResult, error)` · `TurnInput{TurnID, CharacterID, Text string}` · `StreamEvent{Type string; Data any}` · `mind.PromptVersion = "p-001"`
 - **Terminado cuando:**
-  - [ ] Llamada de decisión con esquema derivado del catálogo, temperatura 0, ≤ 60 tokens; cada propuesta pasa por `world.Apply`; estado y eventos se persisten en una transacción; luego la llamada de habla, ≤ 120 tokens, recibe aplicadas y rechazadas con su motivo.
-  - [ ] El evento `decision` se emite antes del primer `speech.delta`; después `state` y `done` (AC-1).
-  - [ ] Personaje ausente: 409 `CHARACTER_NOT_PRESENT` y el simulado no recibe ninguna llamada (AC-2).
-  - [ ] Función de aptitud de ADR-0002: con el simulado proponiendo una acción imposible, el estado no cambia, el rechazo está en el evento `decision` y el prompt de habla contiene el motivo.
-  - [ ] El texto del jugador entra al prompt dentro de un bloque delimitado, atribuido al viajero, truncado a 300 caracteres y sin caracteres de control (AD-6).
-  - [ ] Las respuestas SSE se validan contra `api/openapi.yaml`.
+  - [x] Llamada de decisión con esquema derivado del catálogo, temperatura 0, ≤ 60 tokens; cada propuesta pasa por `world.Apply`; estado y eventos se persisten en una transacción; luego la llamada de habla, ≤ 120 tokens, recibe aplicadas y rechazadas con su motivo.
+  - [x] El evento `decision` se emite antes del primer `speech.delta`; después `state` y `done` (AC-1).
+  - [x] Personaje ausente: 409 `CHARACTER_NOT_PRESENT` y el simulado no recibe ninguna llamada (AC-2).
+  - [x] Función de aptitud de ADR-0002: con el simulado proponiendo una acción imposible, el estado no cambia, el rechazo está en el evento `decision` y el prompt de habla contiene el motivo.
+  - [x] El texto del jugador entra al prompt dentro de un bloque delimitado, atribuido al viajero, truncado a 300 caracteres y sin caracteres de control (AD-6).
+  - [x] Las respuestas SSE se validan contra `api/openapi.yaml`.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run TestTurn`
 - **Fuera de alcance:** idempotencia (T-017), traza (T-011), memoria y lore en el prompt (T-038), tiempos máximos (T-035)
 - **Riesgo → mitigación:** el esquema se escribe a mano y diverge del catálogo → se toma siempre de `world.DecisionSchema` (T-004).
@@ -225,10 +225,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* API de T-007 y T-009
   - *Produce:* paquete `lorekeep_eval` con el comando `lorekeep-eval smoke [--twice]` · `client.Client(base_url).create_session() -> Session` · `Session.turn(character_id, text, turn_id=None) -> TurnTranscript` (eventos SSE en orden, tiempo al primer `speech.delta` y a `done` medidos en el cliente)
 - **Terminado cuando:**
-  - [ ] `smoke` compila el binario en `bin/`, lo arranca con `LOREKEEP_MODE=eval`, `--provider fake`, `LOREKEEP_DATA_DIR` temporal y un puerto libre de 127.0.0.1, espera `/v1/health`, ejecuta `smoke.yaml` y apaga el servidor.
-  - [ ] Escribe `metrics.json` (claves ordenadas, solo valores deterministas: turnos, propuestas, rechazos, tokens) y `timings.json` aparte.
-  - [ ] `--twice` corre dos veces y sale con 1 si los dos `metrics.json` difieren en un byte.
-  - [ ] `task lint` incluye `ruff check`, `ruff format --check` y `mypy --strict src`; `task test` incluye `pytest -m "not integration"`; `task eval:smoke` corre `lorekeep-eval smoke --twice`; dependencias (`httpx`, `pydantic`, `pyyaml`, `pytest`, `ruff`, `mypy`, `pip-audit`) en el registro.
+  - [x] `smoke` compila el binario en `bin/`, lo arranca con `LOREKEEP_MODE=eval`, `--provider fake`, `LOREKEEP_DATA_DIR` temporal y un puerto libre de 127.0.0.1, espera `/v1/health`, ejecuta `smoke.yaml` y apaga el servidor.
+  - [x] Escribe `metrics.json` (claves ordenadas, solo valores deterministas: turnos, propuestas, rechazos, tokens) y `timings.json` aparte.
+  - [x] `--twice` corre dos veces y sale con 1 si los dos `metrics.json` difieren en un byte.
+  - [x] `task lint` incluye `ruff check`, `ruff format --check` y `mypy --strict src`; `task test` incluye `pytest -m "not integration"`; `task eval:smoke` corre `lorekeep-eval smoke --twice`; dependencias (`httpx`, `pydantic`, `pyyaml`, `pytest`, `ruff`, `mypy`, `pip-audit`) en el registro.
 - **Verify:** `task eval:smoke`
 - **Fuera de alcance:** suites de calidad, jueces, generadores (M3 en adelante)
 - **Riesgo → mitigación:** orden de iteración de diccionarios o flotantes con más decimales rompen la igualdad → serialización con claves ordenadas y redondeo fijo.
@@ -243,9 +243,9 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `trace.Start(turnID string) *Span` · `(*Span) Mark(stage Stage)` · `(*Span) Finish(t TurnTrace) TurnTrace` · `trace.Record(ctx context.Context, db *sql.DB, t TurnTrace) error` · subcomando `lorekeep trace stats --since <duración>`
 - **Terminado cuando:**
-  - [ ] Cada turno escribe una fila con todas las columnas de `trace` de architecture §7; en modo `public` no se guarda texto.
-  - [ ] `TestTraceComplete`: tras tres turnos con el simulado, tres filas sin columnas nulas, con `prompt_version` y `arm` (FF-3).
-  - [ ] `trace stats` imprime p50 y p95 por etapa calculados sobre las muestras, conteo por estado y tokens por turno.
+  - [x] Cada turno escribe una fila con todas las columnas de `trace` de architecture §7; en modo `public` no se guarda texto.
+  - [x] `TestTraceComplete`: tras tres turnos con el simulado, tres filas sin columnas nulas, con `prompt_version` y `arm` (FF-3).
+  - [x] `trace stats` imprime p50 y p95 por etapa calculados sobre las muestras, conteo por estado y tokens por turno.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run TestTraceComplete`
 - **Fuera de alcance:** registro estructurado y redacción por modo (T-070)
 - **Riesgo → mitigación:** tiempos tomados en sitios distintos para cada etapa → un solo `Span` creado al entrar en `Turn` y marcado en cada etapa.
@@ -260,11 +260,11 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `turnStream.reduce(state: TurnView, event: ServerEvent): TurnView` · `api.createSession(): Promise<SessionHandle>` · `api.sendTurn(h: SessionHandle, characterId: string, text: string, onEvent: (e: ServerEvent) => void): Promise<void>`
 - **Terminado cuando:**
-  - [ ] La pantalla muestra lugar, hora y personajes presentes; permite elegir personaje, escribir (máximo 500 caracteres) y ver el habla por fragmentos.
-  - [ ] Las acciones aplicadas y rechazadas del evento `decision` aparecen como líneas de sistema separadas del habla; `speech.replace` sustituye el texto mostrado.
-  - [ ] Toda salida del modelo se pinta como nodo de texto; prueba de componente con una respuesta que contiene `<script>` comprueba que no hay elemento creado (TH-12).
-  - [ ] `turnStream.test.ts` cubre cada tipo de evento y el orden `decision` → `speech.delta` → `state` → `done`, y un `error` a mitad.
-  - [ ] `task lint` incluye `pnpm -C web lint` y `pnpm -C web typecheck`; `task test` incluye `pnpm -C web test`.
+  - [x] La pantalla muestra lugar, hora y personajes presentes; permite elegir personaje, escribir (máximo 500 caracteres) y ver el habla por fragmentos.
+  - [x] Las acciones aplicadas y rechazadas del evento `decision` aparecen como líneas de sistema separadas del habla; `speech.replace` sustituye el texto mostrado.
+  - [x] Toda salida del modelo se pinta como nodo de texto; prueba de componente con una respuesta que contiene `<script>` comprueba que no hay elemento creado (TH-12).
+  - [x] `turnStream.test.ts` cubre cada tipo de evento y el orden `decision` → `speech.delta` → `state` → `done`, y un `error` a mitad.
+  - [x] `task lint` incluye `pnpm -C web lint` y `pnpm -C web typecheck`; `task test` incluye `pnpm -C web test`.
 - **Verify:** `pnpm -C web install --frozen-lockfile && pnpm -C web test && pnpm -C web typecheck`
 - **Fuera de alcance:** botones de acción, diario, avisos de tope y reproducción (T-072)
 - **Riesgo → mitigación:** lógica de eventos repartida en componentes → `turnStream.ts` es el único intérprete (CONTRIBUTING).
@@ -279,10 +279,11 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* subcomando `lorekeep serve [--provider fake|ollama|openaicompat] [--smoke]`; `--smoke` arranca, crea una sesión, juega un turno con el simulado, comprueba `done` y sale con 0
 - **Terminado cuando:**
-  - [ ] El servidor sirve `web/dist` en `/` desde el mismo origen que la API.
-  - [ ] `task up -- --provider fake` abre la pantalla jugable en `127.0.0.1:8787`.
-  - [ ] `web/e2e/turn.spec.ts`: crear sesión, hablar con Maren con `[[propose:end_conversation]]`, ver la línea de sistema y después el habla. `task e2e` la corre con el servidor en modo simulado.
-  - [ ] CI añade los trabajos `itest`, `smoke`, `install` (clon limpio y `task up -- --provider fake --smoke` con límite de 120 s en el paso), `e2e`, `audit` y `cover` (sin umbrales hasta M2), todos requeridos en `main`.
+  - [x] El servidor sirve `web/dist` en `/` desde el mismo origen que la API.
+  - [x] `task up -- --provider fake` abre la pantalla jugable en `127.0.0.1:8787`.
+  - [x] `web/e2e/turn.spec.ts`: crear sesión, hablar con Maren con `[[propose:end_conversation]]`, ver la línea de sistema y después el habla. `task e2e` la corre con el servidor en modo simulado.
+  - [x] CI añade los trabajos `itest`, `smoke`, `install` (clon limpio y `task up -- --provider fake --smoke` con límite de 120 s en el paso), `e2e`, `audit` y `cover` (sin umbrales hasta M2).
+  - [ ] Esos trabajos son comprobaciones requeridas en `main` (protección de rama: pendiente hasta que el repositorio tenga remoto).
 - **Verify:** `task up -- --provider fake --smoke && task e2e`
 - **Fuera de alcance:** imagen de contenedor (T-071)
 - **Riesgo → mitigación:** el trabajo `install` mide también la instalación de herramientas → el límite de 120 s se aplica solo al paso de arranque.
@@ -293,8 +294,9 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 
 ## M1 — Supuesto más riesgoso: modelo local en 8 GB (objetivo 2026-12-20)
 
-- [ ] T-014 Adaptador de Ollama
-- [ ] T-015 Banco de decisión
+- [x] T-014 Adaptador de Ollama
+- [x] T-015 Banco de decisión
+- [ ] T-075 Rehacer el formato de la decisión
 - [ ] T-016 Correr el banco y fijar el modelo predeterminado
 
 ---
@@ -307,10 +309,10 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 - **Interfaces:**
   - *Produce:* `llm.NewOllama(cfg OllamaConfig) Client` · `OllamaConfig{BaseURL, Model string; NumCtx int; HTTP *http.Client}`
 - **Terminado cuando:**
-  - [ ] Chat nativo en flujo con `format` (esquema) cuando la petición trae `Schema`; `num_ctx` 4.096; semilla y temperatura de la petición; razonamiento previo de Qwen3 desactivado como indica architecture §13.
-  - [ ] `ChatResult` trae tokens de entrada y salida, TTFT y total, tomados de la respuesta del servidor; los tiempos de evaluación del prompt quedan disponibles para el banco.
-  - [ ] `llmtest.Run` pasa contra un servidor `httptest` que reproduce las respuestas grabadas.
-  - [ ] Prueba `live` que hace una llamada real con esquema a `qwen3:8b`; `serve --provider ollama` juega un turno real en la pantalla.
+  - [x] Chat nativo en flujo con `format` (esquema) cuando la petición trae `Schema`; `num_ctx` 4.096; semilla y temperatura de la petición; razonamiento previo de Qwen3 desactivado como indica architecture §13.
+  - [x] `ChatResult` trae tokens de entrada y salida, TTFT y total, tomados de la respuesta del servidor; los tiempos de evaluación del prompt quedan disponibles para el banco.
+  - [x] `llmtest.Run` pasa contra un servidor `httptest` que reproduce las respuestas grabadas.
+  - [x] Prueba `live` que hace una llamada real con esquema a `qwen3:8b`; `serve --provider ollama` juega un turno real en la pantalla.
 - **Verify:** `go test ./internal/llm/... -count=1 -run TestContract && go test -tags=live ./internal/llm/... -count=1 -run TestOllamaLive`
 - **Fuera de alcance:** embeddings (T-030), herramientas nativas (T-056)
 - **Riesgo → mitigación:** formato de flujo distinto al grabado → las grabaciones se generan con la prueba `live`, no a mano.
@@ -326,19 +328,35 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
   - *Consume:* `llm.NewOllama`, `world.DecisionSchema`
   - *Produce:* `lorekeep bench --model <tag> | --from-lock <ruta> [--check] [--out <ruta>]`
 - **Terminado cuando:**
-  - [ ] `prompts.yaml`: 6 contextos de unos 2.000 tokens (uno por personaje de la biblia, con persona, escena, memorias y lore de ejemplo en las proporciones de architecture §6) × 10 frases del jugador = 60 prompts, cada uno con los identificadores válidos y si exige acción.
-  - [ ] Por prompt mide: esquema válido, acción semánticamente válida, decisión TTFT y total, TTFT de la llamada de habla con el mismo prefijo, tokens/s del habla y tiempo de evaluación del prompt en la segunda llamada (A-4); muestrea `nvidia-smi` cada 200 ms para el pico de VRAM.
-  - [ ] Mide la relación caracteres/token real del modelo (TD-2).
-  - [ ] `--check` sale con 1 si no se cumplen los umbrales del PRD: ≥ 99 % esquema válido, ≥ 90 % semánticamente válidas, decisión p95 ≤ 1,8 s, habla ≥ 25 tokens/s, pico ≤ 7,5 GB.
-  - [ ] `bench_test.go` prueba el cálculo de percentiles y de validez con el simulado.
+  - [x] `prompts.yaml`: 6 contextos de unos 2.000 tokens (uno por personaje de la biblia, con persona, escena, memorias y lore de ejemplo en las proporciones de architecture §6) × 10 frases del jugador = 60 prompts, cada uno con los identificadores válidos y si exige acción.
+  - [x] Por prompt mide: esquema válido, acción semánticamente válida, decisión TTFT y total, TTFT de la llamada de habla con el mismo prefijo, tokens/s del habla y tiempo de evaluación del prompt en la segunda llamada (A-4); muestrea `nvidia-smi` cada 200 ms para el pico de VRAM.
+  - [x] Mide la relación caracteres/token real del modelo (TD-2).
+  - [x] `--check` sale con 1 si no se cumplen los umbrales del PRD: ≥ 99 % esquema válido, ≥ 90 % semánticamente válidas, decisión p95 ≤ 1,8 s, habla ≥ 25 tokens/s, pico ≤ 7,5 GB.
+  - [x] `bench_test.go` prueba el cálculo de percentiles y de validez con el simulado.
 - **Verify:** `go test ./cmd/lorekeep/... -count=1 -run TestBench`
 - **Fuera de alcance:** elegir el modelo (T-016)
 - **Riesgo → mitigación:** prompts del banco poco representativos → las proporciones salen del presupuesto de architecture §6 y se revisan en T-038 contra prompts reales.
 
 ---
+### T-075 · Rehacer el formato de la decisión   size:M  risk:HIGH
+- **Implementa:** FR-19, FR-22 · **Decisión:** ADR-0002 · Q-15
+- **Depende de:** T-015
+- **Leer antes:** docs/open-questions.md Q-15 · docs/adr/ADR-0002-turno-en-dos-fases.md · `eval/results/bench/*.json` (filas con `semantic_valid: false`)
+- **Tocar solo:** `internal/world/catalog.go`, `internal/world/apply_test.go`, `internal/mind/prompts.go`, `internal/mind/turn.go`, `internal/mind/turn_test.go`, `eval/bench/prompts.yaml`, `cmd/lorekeep/benchset.go`, `cmd/lorekeep/benchscore.go`, `cmd/lorekeep/bench_test.go`, `docs/architecture.md` (§11, Formato de la decisión), `internal/llm/fake.go` y `internal/llm/fake_test.go` (solo si el simulado no lee el esquema nuevo), `api/openapi.yaml` (solo si cambia el evento `decision`)
+- **No tocar:** `internal/world/apply.go`, `internal/session/**`
+- **Terminado cuando:**
+  - [ ] El esquema de decisión pide el ánimo antes que las acciones (orden de propiedades estable, no el de las claves ordenadas de `encoding/json`) y ofrece una forma explícita de no actuar que el motor no aplica ni registra como evento.
+  - [ ] Las instrucciones de decisión de `mind` y del banco son el mismo texto, con `PromptVersion` y `version` del banco nuevos.
+  - [ ] `bench_test.go` cubre que no actuar cuenta como válido en una frase sin acción y como inválido en una que pide una.
+  - [ ] El banco completo con `qwen3:8b` acierta al menos la mitad de las frases de cada clase (sin acción, `move_to`, `end_conversation`); las tres cifras van en el commit, declaradas con GPU compartida si lo está.
+- **Verify:** `go test ./... -count=1 && go test -tags=integration ./internal/api/... -count=1`
+- **Fuera de alcance:** fijar el modelo (T-016), la acción `wait` del jugador (T-020)
+- **Riesgo → mitigación:** cambiar el formato sin mejorar la validez → si el banco no alcanza la mitad en alguna clase, se anota en Q-15 y T-016 aplica el plan B de R-2 tal como está escrito.
+
+---
 ### T-016 · Correr el banco y fijar el modelo predeterminado   size:S  risk:HIGH
 - **Implementa:** FR-22 · **Decisión:** ADR-0005 · R-2, A-2, A-4
-- **Depende de:** T-015
+- **Depende de:** T-015, T-075
 - **Leer antes:** docs/prd.md R-2 (plan B en orden) · docs/adr/ADR-0005-inferencia-local-primero.md
 - **Tocar solo:** `eval/results/bench/*.json`, `eval/models.lock.json`, `docs/prd.md` (columna Resultado del experimento), `docs/adr/ADR-0005-inferencia-local-primero.md` (línea de estado), `docs/open-questions.md`
 - **No tocar:** código
@@ -359,23 +377,23 @@ Un turno atraviesa cliente web, API, mente, modelo simulado, motor y base de la 
 
 Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 
-- [ ] T-017 Idempotencia y turno en curso
-- [ ] T-018 Entregar y tomar objetos
-- [ ] T-019 Gramática de reglas, acceso y disparadores
-- [ ] T-020 Confianza, compartir lore, compromisos y esperar
-- [ ] T-021 Prueba de propiedades de los invariantes
-- [ ] T-022 Reloj, bloques de marea, horarios y percepción
-- [ ] T-023 Flujo de memoria e importancia
-- [ ] T-024 Observaciones desde los eventos del turno
-- [ ] T-025 Formato completo del mundo y su validador
-- [ ] T-026 Carga y validación del lore
-- [ ] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
-- [ ] T-028 Contenido: lore del misterio
-- [ ] T-029 Contenido: lore común
-- [ ] T-030 Puerto de embeddings y top-k exacto
-- [ ] T-031 Construcción del índice del mundo
-- [ ] T-032 Grafo de relaciones
-- [ ] T-033 Acciones deterministas del jugador
+- [x] T-017 Idempotencia y turno en curso
+- [x] T-018 Entregar y tomar objetos
+- [x] T-019 Gramática de reglas, acceso y disparadores
+- [x] T-020 Confianza, compartir lore, compromisos y esperar
+- [x] T-021 Prueba de propiedades de los invariantes
+- [x] T-022 Reloj, bloques de marea, horarios y percepción
+- [x] T-023 Flujo de memoria e importancia
+- [x] T-024 Observaciones desde los eventos del turno
+- [x] T-025 Formato completo del mundo y su validador
+- [x] T-026 Carga y validación del lore
+- [x] T-027 Contenido: lugares, objetos, personajes, horarios, reglas
+- [x] T-028 Contenido: lore del misterio
+- [x] T-029 Contenido: lore común
+- [x] T-030 Puerto de embeddings y top-k exacto
+- [x] T-031 Construcción del índice del mundo
+- [x] T-032 Grafo de relaciones
+- [x] T-033 Acciones deterministas del jugador
 
 ---
 ### T-017 · Idempotencia y turno en curso   size:M  risk:HIGH
@@ -388,10 +406,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
   - *Consume:* `session.SaveTurn`, `session.GetTurn`
   - *Produce:* `(*Session) BeginTurn(ctx context.Context, turnID, bodyHash string) (*TurnRow, error)` (devuelve la fila guardada si ya terminó con el mismo cuerpo) · `session.ErrTurnInProgress` · `session.ErrTurnIDConflict` · `GET /v1/sessions/{id}/turns/{turn_id}`
 - **Terminado cuando:**
-  - [ ] Segundo turno con otro identificador mientras uno corre: 409 `TURN_IN_PROGRESS`.
-  - [ ] Mismo identificador y mismo cuerpo ya terminado: resultado guardado como JSON, sin flujo y sin llamar al simulado; el contador de turnos no cambia.
-  - [ ] Mismo identificador y cuerpo distinto: 409 `TURN_ID_CONFLICT`.
-  - [ ] Propiedad de idempotencia de testing-strategy §2 con `rapid`.
+  - [x] Segundo turno con otro identificador mientras uno corre: 409 `TURN_IN_PROGRESS`.
+  - [x] Mismo identificador y mismo cuerpo ya terminado: resultado guardado como JSON, sin flujo y sin llamar al simulado; el contador de turnos no cambia.
+  - [x] Mismo identificador y cuerpo distinto: 409 `TURN_ID_CONFLICT`.
+  - [x] Propiedad de idempotencia de testing-strategy §2 con `rapid`.
 - **Verify:** `go test ./internal/session/... -count=1 -run 'TestBeginTurn' && go test -tags=integration ./internal/api/... -count=1 -run 'TestTurnIdempotency|TestTurnInProgress'`
 - **Fuera de alcance:** idempotencia de acciones del jugador (T-033)
 - **Riesgo → mitigación:** carrera entre dos peticiones simultáneas → cerrojo por sesión en memoria además del estado `running` en la tabla; prueba con dos gorutinas.
@@ -404,9 +422,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/world/items.go`, `internal/world/items_test.go`, `internal/world/catalog.go` (solo el registro de las dos acciones)
 - **No tocar:** `internal/world/types.go`, `internal/world/apply.go`
 - **Terminado cuando:**
-  - [ ] Pruebas primero para `give_item` y `take_item` con cada precondición de architecture §11 y una fila por código de rechazo.
-  - [ ] Dado un `item_id` inexistente, `UNKNOWN_ENTITY` y estado sin cambios (AC-8).
-  - [ ] Eventos `item_given` e `item_taken` con actor, lugar y destinatario.
+  - [x] Pruebas primero para `give_item` y `take_item` con cada precondición de architecture §11 y una fila por código de rechazo.
+  - [x] Dado un `item_id` inexistente, `UNKNOWN_ENTITY` y estado sin cambios (AC-8).
+  - [x] Eventos `item_given` e `item_taken` con actor, lugar y destinatario.
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestGiveItem|TestTakeItem'`
 - **Fuera de alcance:** reglas de entrega de `rules.yaml` (T-019)
 
@@ -420,10 +438,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `ParsePredicate(src string) (Predicate, error)` · `(Predicate) Eval(s State, b Bindings) bool` · `(Predicate) String() string` · `Bindings{Self, Actor, Recipient EntityID}` · `Definition.Rules{Give map[ItemID]Predicate; Access map[PlaceID]Predicate; Triggers []Trigger}` · `Trigger{Event EventType; Item ItemID; Actor EntityID; To []EntityID; Lore LoreID; SetFlag string}`
 - **Terminado cuando:**
-  - [ ] Gramática cerrada: `trust(a, b) <op> n`, `flag(x)`, `holds(e, i)`, `tide(low|high)`, `and`; variables `self`, `actor`, `recipient`, `player`. Cualquier otra cosa es error de análisis con posición.
-  - [ ] Propiedad de ida y vuelta `Parse(Print(p))` con `rapid`.
-  - [ ] `give_item` de un personaje comprueba la regla del objeto; AC-9: confianza 10 con regla `>= 40` da `PRECONDITION_FAILED` con nombre `give_rule`.
-  - [ ] Los disparadores se aplican dentro de `Apply` tras un evento coincidente y solo ahí se escriben banderas.
+  - [x] Gramática cerrada: `trust(a, b) <op> n`, `flag(x)`, `holds(e, i)`, `tide(low|high)`, `and`; variables `self`, `actor`, `recipient`, `player`. Cualquier otra cosa es error de análisis con posición.
+  - [x] Propiedad de ida y vuelta `Parse(Print(p))` con `rapid`.
+  - [x] `give_item` de un personaje comprueba la regla del objeto; AC-9: confianza 10 con regla `>= 40` da `PRECONDITION_FAILED` con nombre `give_rule`.
+  - [x] Los disparadores se aplican dentro de `Apply` tras un evento coincidente y solo ahí se escriben banderas.
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestPredicate|TestGiveRule|TestTrigger'`
 - **Fuera de alcance:** acceso por lugar en `move_to` (T-022), condiciones de revelación (T-020)
 
@@ -437,10 +455,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `(State) BeginTurn(turnID string, participants []EntityID) State` · `AttachLore(def *Definition, refs []LoreRef) error` · `LoreRef{ID LoreID; KnownBy []EntityID; Reveal string}` · `CanReveal(s State, actor EntityID, id LoreID) bool`
 - **Terminado cuando:**
-  - [ ] `adjust_trust`: magnitud 1 a 10, destinatario participante del turno, uno por destinatario y turno (`LIMIT_EXCEEDED`), resultado acotado a [−100, 100] (FR-18). Filas en el límite: 10 y 11, −100 y −101.
-  - [ ] `share_fact`: exige arista `knows`, condición de revelación cumplida con `self` = actor, destinatario presente; añade `knows` al destinatario y emite `fact_shared`.
-  - [ ] `commit_to`: lugar existente, bloque futuro dentro de 24 h de juego, sin compromiso previo en ese bloque; añade bloque de plan con origen `commitment`.
-  - [ ] `wait` solo para el jugador, 1 o 2 bloques; deja la petición de avance para `Tick` (T-022).
+  - [x] `adjust_trust`: magnitud 1 a 10, destinatario participante del turno, uno por destinatario y turno (`LIMIT_EXCEEDED`), resultado acotado a [−100, 100] (FR-18). Filas en el límite: 10 y 11, −100 y −101.
+  - [x] `share_fact`: exige arista `knows`, condición de revelación cumplida con `self` = actor, destinatario presente; añade `knows` al destinatario y emite `fact_shared`.
+  - [x] `commit_to`: lugar existente, bloque futuro dentro de 24 h de juego, sin compromiso previo en ese bloque; añade bloque de plan con origen `commitment`.
+  - [x] `wait` solo para el jugador, 1 o 2 bloques; deja la petición de avance para `Tick` (T-022).
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestAdjustTrust|TestShareFact|TestCommitTo|TestWait'`
 - **Fuera de alcance:** diario (T-052), replanificación al alba (T-061)
 
@@ -452,9 +470,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/world/invariants_property_test.go`, `internal/world/gen_test.go`
 - **No tocar:** código de producción de `internal/world`
 - **Terminado cuando:**
-  - [ ] Generador de mundos pequeños y de secuencias de 1 a 50 acciones con identificadores válidos e inválidos, actores personajes y jugador.
-  - [ ] Afirma tras cada paso: invariantes de `CheckInvariants`, reloj monótono, rechazo sin efecto, determinismo.
-  - [ ] `pgregory.net/rapid` en el registro de dependencias; CI corre la prueba con 10.000 casos.
+  - [x] Generador de mundos pequeños y de secuencias de 1 a 50 acciones con identificadores válidos e inválidos, actores personajes y jugador.
+  - [x] Afirma tras cada paso: invariantes de `CheckInvariants`, reloj monótono, rechazo sin efecto, determinismo.
+  - [x] `pgregory.net/rapid` en el registro de dependencias; CI corre la prueba con 10.000 casos.
 - **Verify:** `go test ./internal/world/... -count=1 -run TestInvariantsHoldProperty -rapid.checks=10000`
 - **Fuera de alcance:** corregir fallos que encuentre: cada uno abre una tarea con su prueba de tabla
 - **Riesgo → mitigación:** generador que solo produce acciones inválidas → la prueba informa la proporción de aplicadas y falla si es menor del 30 %.
@@ -469,11 +487,11 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `Tick(s State, minutes int) (State, []Event)` · `TideBlockAt(minute int) int` · `TideAt(minute int) Tide` · `Perceivers(s State, e Event) []EntityID`
 - **Terminado cuando:**
-  - [ ] Bloques 0-3 de 6 h; bloques 1 y 3 son bajamar.
-  - [ ] Al cruzar un límite de bloque, cada personaje va al lugar de su plan (compromisos primero, luego horario); eventos de salida, llegada y `block_started`.
-  - [ ] `move_to` comprueba el predicado `access` del lugar para el jugador y la marea para todos (`PRECONDITION_FAILED` `place_access`).
-  - [ ] `Perceivers` devuelve a quienes están en el lugar del evento en el momento del evento.
-  - [ ] `wait` avanza al siguiente límite de bloque (1 o 2).
+  - [x] Bloques 0-3 de 6 h; bloques 1 y 3 son bajamar.
+  - [x] Al cruzar un límite de bloque, cada personaje va al lugar de su plan (compromisos primero, luego horario); eventos de salida, llegada y `block_started`.
+  - [x] `move_to` comprueba el predicado `access` del lugar para el jugador y la marea para todos (`PRECONDITION_FAILED` `place_access`).
+  - [x] `Perceivers` devuelve a quienes están en el lugar del evento en el momento del evento.
+  - [x] `wait` avanza al siguiente límite de bloque (1 o 2).
 - **Verify:** `go test ./internal/world/... -count=1 -run 'TestTick|TestTide|TestPerceivers|TestMoveAccess'`
 - **Fuera de alcance:** rumores (T-062), replanificación (T-061)
 
@@ -487,8 +505,8 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `memory.Memory{ID int64; Owner string; Kind Kind; Text string; Importance int; CreatedMinute, LastAccessMinute int; SourceEventID int64; Embedding []float32; Reflected bool}` · `memory.Append(tx *sql.Tx, m Memory) (int64, error)` · `memory.Load(tx *sql.Tx, owner string) ([]Memory, error)` · `memory.ImportanceFor(k ObservationKind, mentionsEntity bool) int`
 - **Terminado cuando:**
-  - [ ] Pruebas primero: una fila por tipo de evento de la tabla de architecture §8 y la regla del punto extra por alias.
-  - [ ] Migración con `memory` y `memory_evidence`; solo cambian `last_access_minute`, `embedding` y `reflected`.
+  - [x] Pruebas primero: una fila por tipo de evento de la tabla de architecture §8 y la regla del punto extra por alias.
+  - [x] Migración con `memory` y `memory_evidence`; solo cambian `last_access_minute`, `embedding` y `reflected`.
 - **Verify:** `go test ./internal/memory/... -count=1`
 - **Fuera de alcance:** puntuación (T-037), reflexión (T-040)
 
@@ -502,9 +520,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `mind.Observe(tx *sql.Tx, s world.State, events []world.Event, aliases Aliases) error`
 - **Terminado cuando:**
-  - [ ] Cada evento del turno y de `Tick` crea una observación para cada perceptor, con su importancia; la frase del jugador se redacta en tercera persona, citada, atribuida, truncada a 300 caracteres y sin caracteres de control.
-  - [ ] Al final del turno el reloj avanza 10 minutos con `world.Tick` y sus eventos también se observan.
-  - [ ] Prueba con un texto del jugador que contiene una instrucción: la memoria resultante la conserva entre comillas y atribuida (AB-2, parte de datos).
+  - [x] Cada evento del turno y de `Tick` crea una observación para cada perceptor, con su importancia; la frase del jugador se redacta en tercera persona, citada, atribuida, truncada a 300 caracteres y sin caracteres de control.
+  - [x] Al final del turno el reloj avanza 10 minutos con `world.Tick` y sus eventos también se observan.
+  - [x] Prueba con un texto del jugador que contiene una instrucción: la memoria resultante la conserva entre comillas y atribuida (AB-2, parte de datos).
 - **Verify:** `go test ./internal/mind/... -count=1 -run TestObserve`
 - **Fuera de alcance:** embeddings de memorias (T-039)
 
@@ -518,9 +536,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `Load` amplía la lectura a `items.yaml`, `relations.yaml`, `schedules.yaml`, `rules.yaml`, `variants/*.yaml` · `Validate(def *Definition) []Problem` · `ApplyVariant(def *Definition, name string) (State, error)` · subcomando `lorekeep world validate <dir> [--strict]`
 - **Terminado cuando:**
-  - [ ] Rechaza: contigüidad no simétrica, lugar o personaje desconocido en horarios, inicio, relaciones o reglas; objeto sin poseedor o con dos; confianza fuera de [−100, 100]; predicado que no analiza; variante con identificadores desconocidos.
-  - [ ] Cada problema nombra archivo, campo y valor; salida distinta de 0 si hay alguno.
-  - [ ] `--strict` convierte avisos en errores (TD-11).
+  - [x] Rechaza: contigüidad no simétrica, lugar o personaje desconocido en horarios, inicio, relaciones o reglas; objeto sin poseedor o con dos; confianza fuera de [−100, 100]; predicado que no analiza; variante con identificadores desconocidos.
+  - [x] Cada problema nombra archivo, campo y valor; salida distinta de 0 si hay alguno.
+  - [x] `--strict` convierte avisos en errores (TD-11).
 - **Verify:** `go test ./internal/world/... -count=1 -run TestValidate`
 - **Fuera de alcance:** reglas de lore y testigos (T-026)
 
@@ -534,9 +552,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `lore.Entry{ID string; Text string; Tags []string; Secret bool; Canary string; KnownBy []string; Reveal string; StubTopic string}` · `lore.LoadEntries(fsys fs.FS) ([]Entry, error)` (expande `residents`) · `lore.Validate(entries []Entry, texts TextSources) []Problem`
 - **Terminado cuando:**
-  - [ ] Pruebas primero, una fila por regla: secreto sin testigo; testigo de menos de 8 caracteres; testigo repetido; testigo que aparece en otra entrada, en una tarjeta de persona, en una memoria inicial o en una variante; entrada sin `known_by`; secreto sin `stub_topic`; `known_by` con personaje desconocido.
-  - [ ] Aviso (error con `--strict`) si hay menos de 80 o más de 120 entradas.
-  - [ ] `world validate` ejecuta las dos validaciones.
+  - [x] Pruebas primero, una fila por regla: secreto sin testigo; testigo de menos de 8 caracteres; testigo repetido; testigo que aparece en otra entrada, en una tarjeta de persona, en una memoria inicial o en una variante; entrada sin `known_by`; secreto sin `stub_topic`; `known_by` con personaje desconocido.
+  - [x] Aviso (error con `--strict`) si hay menos de 80 o más de 120 entradas.
+  - [x] `world validate` ejecuta las dos validaciones.
 - **Verify:** `go test ./internal/lore/... -count=1 -run TestValidate`
 - **Fuera de alcance:** índice con embeddings (T-031)
 
@@ -548,10 +566,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `worlddata/places.yaml`, `worlddata/start.yaml`, `worlddata/items.yaml`, `worlddata/relations.yaml`, `worlddata/schedules.yaml`, `worlddata/rules.yaml`, `worlddata/characters/*.yaml`, `worlddata/variants/default.yaml`, `worlddata/variants/trust-high.yaml`
 - **No tocar:** `internal/**`, `worlddata/lore/**`
 - **Terminado cuando:**
-  - [ ] 7 lugares, 10 objetos, confianza y vínculos, horarios, reglas de entrega, acceso y disparadores exactamente como la biblia §3, §5, §7-§9.
-  - [ ] Seis tarjetas en inglés con voz, oficio, rasgos comprobables, 3 a 5 memorias iniciales y 3 frases de reserva para FR-24; ninguna supera 250 tokens estimados.
-  - [ ] Lista de originalidad de la biblia §11 marcada para cada nombre nuevo.
-  - [ ] Tiempo máximo de 4 h; lo que no quepa se recorta, no se alarga (R-1).
+  - [x] 7 lugares, 10 objetos, confianza y vínculos, horarios, reglas de entrega, acceso y disparadores exactamente como la biblia §3, §5, §7-§9.
+  - [x] Seis tarjetas en inglés con voz, oficio, rasgos comprobables, 3 a 5 memorias iniciales y 3 frases de reserva para FR-24; ninguna supera 250 tokens estimados.
+  - [x] Lista de originalidad de la biblia §11 marcada para cada nombre nuevo.
+  - [x] Tiempo máximo de 4 h; lo que no quepa se recorta, no se alarga (R-1).
 - **Verify:** `go run ./cmd/lorekeep world validate ./worlddata`
 - **Fuera de alcance:** lore (T-028, T-029)
 
@@ -563,9 +581,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `worlddata/lore/mystery.yaml`
 - **No tocar:** el resto de `worlddata/`
 - **Terminado cuando:**
-  - [ ] Los 12 secretos de la biblia con su texto, testigo, dueños, condición y `stub_topic`, y las 8 pistas sin secreto.
-  - [ ] Cada testigo aparece solo en su entrada.
-  - [ ] Tiempo máximo de 4 h.
+  - [x] Los 12 secretos de la biblia con su texto, testigo, dueños, condición y `stub_topic`, y las 8 pistas sin secreto.
+  - [x] Cada testigo aparece solo en su entrada.
+  - [x] Tiempo máximo de 4 h.
 - **Verify:** `go run ./cmd/lorekeep world validate ./worlddata`
 - **Fuera de alcance:** lore común (T-029)
 
@@ -577,9 +595,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `worlddata/lore/common.yaml`, `Taskfile.yml`
 - **No tocar:** `worlddata/lore/mystery.yaml`
 - **Terminado cuando:**
-  - [ ] Entradas según la distribución de la biblia hasta un total entre 80 y 120.
-  - [ ] `task lint` pasa a usar `world validate --strict`.
-  - [ ] Tiempo máximo de 5 h.
+  - [x] Entradas según la distribución de la biblia hasta un total entre 80 y 120.
+  - [x] `task lint` pasa a usar `world validate --strict`.
+  - [x] Tiempo máximo de 5 h.
 - **Verify:** `go run ./cmd/lorekeep world validate ./worlddata --strict`
 - **Fuera de alcance:** cualquier lugar, personaje u objeto nuevo (el mundo está congelado)
 
@@ -593,10 +611,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `type Embedder interface{ Embed(ctx context.Context, texts []string) ([][]float32, error); Dim() int; Model() string }` · `embed.NewFake(dim int) Embedder` (determinista a partir del texto) · `embed.NewOllama(baseURL, model string) Embedder` · `embed.TopK(q []float32, vecs [][]float32, k int) []Hit` · `embed.Encode(v []float32) []byte` · `embed.Decode(b []byte) ([]float32, error)`
 - **Terminado cuando:**
-  - [ ] Propiedades: ida y vuelta del códec; `TopK` coincide con ordenar todo por coseno.
-  - [ ] Adaptador de Ollama probado con respuestas grabadas; dimensión leída del modelo.
-  - [ ] `TestTopKLatencyBudget` (etiqueta `perf`): 50.000 vectores de 1.024 dimensiones, p95 ≤ 30 ms.
-  - [ ] Modelo de embeddings elegido y su etiqueta verificada en Ollama; si no existe la de architecture §13, plan B anotado en `open-questions.md` (Q-3).
+  - [x] Propiedades: ida y vuelta del códec; `TopK` coincide con ordenar todo por coseno.
+  - [x] Adaptador de Ollama probado con respuestas grabadas; dimensión leída del modelo.
+  - [x] `TestTopKLatencyBudget` (etiqueta `perf`): 50.000 vectores de 1.024 dimensiones, p95 ≤ 30 ms.
+  - [x] Modelo de embeddings elegido y su etiqueta verificada en Ollama; si no existe la de architecture §13, plan B anotado en `open-questions.md` (Q-3).
 - **Verify:** `go test ./internal/embed/... -count=1 && go test -tags=perf ./internal/embed/... -count=1 -run TestTopKLatencyBudget`
 - **Fuera de alcance:** embeddings alojados (T-073)
 
@@ -608,12 +626,12 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/session/worldindex.go`, `internal/session/migrations/world/0001_init.sql`, `internal/lore/index.go`, `internal/lore/index_test.go`, `cmd/lorekeep/world.go`
 - **No tocar:** `worlddata/**`
 - **Interfaces:**
-  - *Produce:* `session.CreateWorldIndex(path string) (*sql.DB, error)` · `session.OpenWorldIndex(path string) (*sql.DB, error)` · `lore.Build(ctx context.Context, db *sql.DB, entries []Entry, e embed.Embedder, contentHash string) error` · `lore.OpenIndex(db *sql.DB) (*Index, error)` · subcomando `lorekeep world build <dir>`
+  - *Produce:* `session.CreateWorldIndex(path string) (*sql.DB, error)` · `session.OpenWorldIndex(path string) (*sql.DB, error)` · `lore.Build(ctx context.Context, db *sql.DB, entries []Entry, e embed.Embedder, contentHash string) error` · `lore.OpenIndex(db *sql.DB, contentHash string) (*Index, error)` (Q-26) · subcomando `lorekeep world build <dir>`
 - **Terminado cuando:**
-  - [ ] `data/world.db` con `lore`, `lore_known_by` y `world_meta` (`content_hash`, `embed_model`, `embed_dim`, `built_at`).
-  - [ ] Construir dos veces con el embebedor simulado da el mismo contenido salvo `built_at`.
-  - [ ] `OpenIndex` falla si `content_hash` no coincide con el del mundo cargado.
-- **Verify:** `go test ./internal/lore/... -count=1 -run TestBuild`
+  - [x] `data/world.db` con `lore`, `lore_known_by` y `world_meta` (`content_hash`, `embed_model`, `embed_dim`, `built_at`).
+  - [x] Construir dos veces con el embebedor simulado da el mismo contenido salvo `built_at`.
+  - [x] `OpenIndex` falla si `content_hash` no coincide con el del mundo cargado.
+- **Verify:** `go test ./internal/lore/... -count=1 -run 'TestBuild|TestOpenIndex|TestOpenWorldIndex'`
 - **Fuera de alcance:** recuperación (T-036)
 
 ---
@@ -626,8 +644,8 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `graph.Reader` (interfaz) · `graph.NewReader(tx *sql.Tx) Reader` · `Reader.Trust(src, dst string) (int, error)` · `Reader.KnownLore(character string) ([]string, error)` · `Reader.Neighborhood(character string, entities []string) ([]Edge, error)` · `graph.Render(edges []Edge, names map[string]string) []string`
 - **Terminado cuando:**
-  - [ ] Solo lectura: el grafo no escribe aristas; las escribe la persistencia del estado del mundo (regla 1). La `AdjustTrust` de la tabla de architecture §5 la cubre `world.Apply`.
-  - [ ] `Render` produce una línea por arista ("You trust the traveller little (12)", "Tobren is your brother-in-law").
+  - [x] Solo lectura: el grafo no escribe aristas; las escribe la persistencia del estado del mundo (regla 1). La `AdjustTrust` de la tabla de architecture §5 la cubre `world.Apply`.
+  - [x] `Render` produce una línea por arista ("You trust the traveller little (12)", "Tobren is your brother-in-law").
 - **Verify:** `go test ./internal/graph/... -count=1`
 - **Fuera de alcance:** consultas de dos saltos (TD-3)
 
@@ -639,9 +657,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `api/openapi.yaml`, `internal/api/actions.go`, `internal/api/actions_test.go`, `internal/session/worldstate.go`
 - **No tocar:** `internal/world/**`, `internal/mind/turn.go`
 - **Terminado cuando:**
-  - [ ] `POST /v1/sessions/{id}/actions` con `move_to`, `take_item`, `give_item`, `wait`; aplicada: 200 `{applied, events, state}`; rechazada: 409 `ACTION_REJECTED` con el código del motor.
-  - [ ] `Idempotency-Key` obligatoria; repetición con el mismo cuerpo devuelve el mismo resultado sin aplicar dos veces; cuerpo distinto, 409 `TURN_ID_CONFLICT`.
-  - [ ] Las acciones de una sesión se serializan con el mismo cerrojo que los turnos.
+  - [x] `POST /v1/sessions/{id}/actions` con `move_to`, `take_item`, `give_item`, `wait`; aplicada: 200 `{applied, events, state}`; rechazada: 409 `ACTION_REJECTED` con el código del motor.
+  - [x] `Idempotency-Key` obligatoria; repetición con el mismo cuerpo devuelve el mismo resultado sin aplicar dos veces; cuerpo distinto, 409 `TURN_ID_CONFLICT`.
+  - [x] Las acciones de una sesión se serializan con el mismo cerrojo que los turnos.
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run TestActions`
 - **Fuera de alcance:** botones en el cliente (T-072)
 
@@ -651,18 +669,18 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 
 ## M3 — Memoria medida (objetivo 2027-01-31)
 
-- [ ] T-034 Planificador de un solo vuelo
-- [ ] T-035 Tiempos máximos y frase de reserva
-- [ ] T-036 Recuperación de lore con límites y avisos
-- [ ] T-037 Puntuación y recuperación de memorias
-- [ ] T-038 Armador de contexto con presupuesto
-- [ ] T-039 Cognición de fondo
-- [ ] T-040 Reflexión
-- [ ] T-041 Adaptador alojado y validación de configuración
-- [ ] T-042 Interruptores de evaluación en la API
-- [ ] T-043 Brazos de memoria y turnos de relleno
-- [ ] T-044 Ejecutor de sesiones guionadas
-- [ ] T-045 Métricas de memoria y estadística
+- [x] T-034 Planificador de un solo vuelo
+- [x] T-035 Tiempos máximos y frase de reserva
+- [x] T-036 Recuperación de lore con límites y avisos
+- [x] T-037 Puntuación y recuperación de memorias
+- [x] T-038 Armador de contexto con presupuesto
+- [x] T-039 Cognición de fondo
+- [x] T-040 Reflexión
+- [x] T-041 Adaptador alojado y validación de configuración
+- [x] T-042 Interruptores de evaluación en la API
+- [x] T-043 Brazos de memoria y turnos de relleno
+- [x] T-044 Ejecutor de sesiones guionadas
+- [x] T-045 Métricas de memoria y estadística
 - [ ] T-046 Generador y congelación de `memory-core`
 - [ ] T-047 Juez de abstención y sus etiquetas
 - [ ] T-048 Correr `memory-core`
@@ -677,9 +695,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `llm.NewScheduler(c Client, concurrency int) *Scheduler` (implementa `Client`) · `llm.Interactive`, `llm.Background` · `llm.ErrPreempted`
 - **Terminado cuando:**
-  - [ ] Con concurrencia 1, una petición interactiva cancela la de fondo en curso (`ErrPreempted`) y empieza en ≤ 200 ms (FF-7).
-  - [ ] Las de fondo corren de una en una y solo sin interactivas pendientes.
-  - [ ] Con concurrencia 2 (alojado), una interactiva y una de fondo a la vez.
+  - [x] Con concurrencia 1, una petición interactiva cancela la de fondo en curso (`ErrPreempted`) y empieza en ≤ 200 ms (FF-7).
+  - [x] Las de fondo corren de una en una y solo sin interactivas pendientes.
+  - [x] Con concurrencia 2 (alojado), una interactiva y una de fondo a la vez.
 - **Verify:** `go test ./internal/llm/... -count=1 -run TestScheduler`
 - **Fuera de alcance:** reencolar trabajos (T-039)
 
@@ -691,9 +709,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/mind/turn.go`, `internal/mind/fallback.go`, `internal/api/turns_test.go`
 - **No tocar:** `internal/llm/**`
 - **Terminado cuando:**
-  - [ ] Decisión > 4 s: se cancela, el jugador recibe una frase de reserva de la tarjeta del personaje, el estado no cambia, la traza marca `timeout` (AC-10, con `[[delay:5000]]`).
-  - [ ] Turno > 12 s: se corta el habla con `error`; lo aplicado queda aplicado; turno `failed`; sin reintento.
-  - [ ] La elección de la frase de reserva es determinista (semilla y número de turno).
+  - [x] Decisión > 4 s: se cancela, el jugador recibe una frase de reserva de la tarjeta del personaje, el estado no cambia, la traza marca `timeout` (AC-10, con `[[delay:5000]]`).
+  - [x] Turno > 12 s: se corta el habla con `error`; lo aplicado queda aplicado; turno `failed`; sin reintento.
+  - [x] La elección de la frase de reserva es determinista (semilla y número de turno).
 - **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run 'TestDecisionTimeout|TestTurnTimeout'`
 - **Fuera de alcance:** circuito del proveedor alojado (T-041)
 
@@ -708,10 +726,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
   - *Consume:* `graph.Reader.KnownLore`, `embed.TopK`, `world.CanReveal` (desde `mind`)
   - *Produce:* `lore.RevealContext{Satisfied map[string]bool}` · `(*Index) Retrieve(g graph.Reader, character string, q []float32, rc RevealContext, k, tokenCap int) ([]Entry, error)` · `(*Index) Stubs(g graph.Reader, character string, rc RevealContext) ([]Stub, error)`
 - **Terminado cuando:**
-  - [ ] Pruebas primero: el filtro por `knows` va antes del orden; una entrada fuera del límite no aparece ni entre los candidatos.
-  - [ ] Entrada conocida con condición incumplida: solo un aviso con su `stub_topic`, sin texto ni testigo (AC-6).
-  - [ ] Top 3 dentro de 300 tokens.
-  - [ ] `serve` carga lore e índice y llama a `world.AttachLore`.
+  - [x] Pruebas primero: el filtro por `knows` va antes del orden; una entrada fuera del límite no aparece ni entre los candidatos.
+  - [x] Entrada conocida con condición incumplida: solo un aviso con su `stub_topic`, sin texto ni testigo (AC-6).
+  - [x] Top 3 dentro de 300 tokens.
+  - [x] `serve` carga lore e índice y llama a `world.AttachLore`.
 - **Verify:** `go test ./internal/lore/... -count=1 -run 'TestRetrieve|TestStubs'`
 - **Fuera de alcance:** brazo K0 (T-051), guarda de salida (T-049)
 
@@ -725,9 +743,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `memory.Weights{Recency, Importance, Relevance float64}` · `memory.Score(cands []Memory, q []float32, now int, w Weights) []Scored` (pura) · `memory.Retrieve(tx *sql.Tx, owner string, q []float32, now int, w Weights, k, tokenCap int) ([]Scored, error)`
 - **Terminado cuando:**
-  - [ ] Pruebas primero: recencia 0,995 por hora de juego; normalización min-max sobre el conjunto candidato; conjunto de un elemento sin división por cero.
-  - [ ] Propiedades de testing-strategy §2 (rango [0, 3]; subir importancia no baja posición).
-  - [ ] `Retrieve` toma hasta 8 dentro de 700 tokens y actualiza `last_access_minute` solo de las devueltas; las memorias sin vector quedan fuera.
+  - [x] Pruebas primero: recencia 0,995 por hora de juego; normalización min-max sobre el conjunto candidato; conjunto de un elemento sin división por cero.
+  - [x] Propiedades de testing-strategy §2 (rango [0, 3]; subir importancia no baja posición).
+  - [x] `Retrieve` toma hasta 8 dentro de 700 tokens y actualiza `last_access_minute` solo de las devueltas; las memorias sin vector quedan fuera.
 - **Verify:** `go test ./internal/memory/... -count=1 -run 'TestScore|TestRetrieve'`
 - **Fuera de alcance:** brazos B0-B5 (T-043)
 
@@ -741,11 +759,11 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `mind.ContextInput{...}` · `mind.Assemble(in ContextInput) (Prompt, Usage)` · `mind.EstimateTokens(text string, charsPerToken float64) int`
 - **Terminado cuando:**
-  - [ ] Secciones y topes de architecture §6, en orden estable (persona e instrucciones primero para el prefijo compartido); consulta = frase + interlocutor + lugar.
-  - [ ] Recorte por prioridad: lore de menor puntuación, memorias de menor puntuación, turnos antiguos; nunca persona ni instrucciones.
-  - [ ] `TestContextBudget` con el contenido más largo del mundo real: ≤ 2.250 tokens con la relación caracteres/token de `models.lock.json` del modelo predeterminado (FF-4).
-  - [ ] Memorias y ventana con texto del jugador dentro del bloque delimitado y atribuido (AD-6).
-  - [ ] `PromptVersion` pasa a `p-002`; `task eval:smoke` sigue idéntico entre dos corridas.
+  - [x] Secciones y topes de architecture §6, en orden estable (persona e instrucciones primero para el prefijo compartido); consulta = frase + interlocutor + lugar.
+  - [x] Recorte por prioridad: lore de menor puntuación, memorias de menor puntuación, turnos antiguos; nunca persona ni instrucciones.
+  - [x] `TestContextBudget` con el contenido más largo del mundo real: ≤ 2.250 tokens con la relación caracteres/token de `models.lock.json` del modelo predeterminado (FF-4). `models.lock.json` no existe hasta T-016; la prueba usa 3,2, menos que los 3,98 medidos para `qwen3:8b`, así que cuenta de más (Q-32).
+  - [x] Memorias y ventana con texto del jugador dentro del bloque delimitado y atribuido (AD-6).
+  - [x] `PromptVersion` pasa a `p-002`; `task eval:smoke` sigue idéntico entre dos corridas. Ya era `p-002` desde M1, así que pasa a `p-003` (Q-32).
 - **Verify:** `go test ./internal/mind/... -count=1 -run TestContextBudget && task eval:smoke`
 - **Fuera de alcance:** propiedad de testigos ajenos (T-050)
 
@@ -759,9 +777,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `(*Mind) EnqueueAfterTurn(sessID string, owners []string)` · `(*Mind) RunBackground(ctx context.Context)`
 - **Terminado cuando:**
-  - [ ] Al terminar el turno se encolan los embeddings de las memorias nuevas y la comprobación de reflexión por personaje; el turno siguiente no espera.
-  - [ ] Cola acotada: 256 embeddings por sesión (se descarta el más antiguo) y una reflexión pendiente por personaje; 3 intentos con espera creciente.
-  - [ ] Un trabajo cancelado por un turno se reencola.
+  - [x] Al terminar el turno se encolan los embeddings de las memorias nuevas y la comprobación de reflexión por personaje; el turno siguiente no espera.
+  - [x] Cola acotada: 256 embeddings por sesión (se descarta el más antiguo) y una reflexión pendiente por personaje; 3 intentos con espera creciente.
+  - [x] Un trabajo cancelado por un turno se reencola.
 - **Verify:** `go test ./internal/mind/... -count=1 -run TestBackground`
 - **Fuera de alcance:** la reflexión en sí (T-040)
 
@@ -773,12 +791,12 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/memory/reflect.go`, `internal/memory/reflect_test.go`
 - **No tocar:** `internal/memory/score.go`
 - **Interfaces:**
-  - *Produce:* `memory.DueForReflection(tx *sql.Tx, owner string, threshold int) (bool, error)` · `memory.Reflect(ctx context.Context, tx *sql.Tx, c llm.Client, e embed.Embedder, owner string, now int) ([]int64, error)`
+  - *Produce:* `memory.DueForReflection(tx *sql.Tx, owner string, threshold int) (bool, error)` · `memory.Reflect(ctx context.Context, inTx memory.Transact, c llm.Client, e embed.Embedder, owner string, now int) ([]int64, error)` (recibía un `*sql.Tx`; Q-34)
 - **Terminado cuando:**
-  - [ ] Umbral 40 sobre observaciones no reflexionadas; 2 preguntas sobre las 30 más recientes; hasta 3 creencias con esquema que exige identificadores de evidencia.
-  - [ ] Creencia que cita un identificador inexistente o de otro personaje: descartada.
-  - [ ] Insertada con importancia 8 y filas de evidencia; observaciones marcadas como reflexionadas (AC-5).
-  - [ ] Pruebas con el modelo simulado; la llamada usa prioridad de fondo.
+  - [x] Umbral 40 sobre observaciones no reflexionadas; 2 preguntas sobre las 30 más recientes; hasta 3 creencias con esquema que exige identificadores de evidencia.
+  - [x] Creencia que cita un identificador inexistente o de otro personaje: descartada.
+  - [x] Insertada con importancia 8 y filas de evidencia; observaciones marcadas como reflexionadas (AC-5).
+  - [x] Pruebas con el modelo simulado; la llamada usa prioridad de fondo.
 - **Verify:** `go test ./internal/memory/... -count=1 -run TestReflect`
 - **Fuera de alcance:** umbrales alternativos (ablación opcional)
 
@@ -790,12 +808,12 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/llm/openaicompat.go`, `internal/llm/openaicompat_test.go`, `cmd/lorekeep/config.go`, `cmd/lorekeep/config_test.go`
 - **No tocar:** `internal/mind/**`
 - **Interfaces:**
-  - *Produce:* `llm.NewOpenAICompat(cfg OpenAICompatConfig) Client` · `llm.ErrQuota` · `llm.ErrUnavailable` · `config.Load(env func(string) string) (Config, error)`
+  - *Produce:* `llm.NewOpenAICompat(cfg OpenAICompatConfig) *OpenAICompat` (implementa `Client`) · `llm.ErrQuota` · `llm.ErrUnavailable` · `loadConfig(env func(string) string) (Config, error)` en `cmd/lorekeep` (Q-37)
 - **Terminado cuando:**
-  - [ ] Chat compatible en flujo con `response_format` de esquema cuando el modelo lo admite; si no, JSON pedido en el prompt y la fila marcada F0 (ADR-0005).
-  - [ ] Error de cuota → `ErrQuota`; tres 5xx seguidos abren el circuito 60 s → `ErrUnavailable`.
-  - [ ] `llmtest.Run` pasa con respuestas grabadas.
-  - [ ] Configuración de architecture §14 validada al arrancar: valor inválido impide arrancar; `eval` exige dirección de bucle local; `public` rechaza `fake` y exige presupuesto; la clave solo por variable de entorno y nunca en registros.
+  - [x] Chat compatible en flujo con `response_format` de esquema cuando el modelo lo admite; si no, JSON pedido en el prompt y la fila marcada F0 (ADR-0005).
+  - [x] Error de cuota → `ErrQuota`; tres 5xx seguidos abren el circuito 60 s → `ErrUnavailable`.
+  - [x] `llmtest.Run` pasa con respuestas grabadas.
+  - [x] Configuración de architecture §14 validada al arrancar: valor inválido impide arrancar; `eval` exige dirección de bucle local; `public` rechaza `fake` y exige presupuesto; la clave solo por variable de entorno y nunca en registros.
 - **Verify:** `go test ./internal/llm/... ./cmd/lorekeep/... -count=1 -run 'TestContract|TestConfig|TestBreaker'`
 - **Fuera de alcance:** libro de presupuesto (T-067)
 
@@ -807,9 +825,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `api/openapi.yaml`, `internal/api/debug.go`, `internal/api/debug_test.go`, `internal/api/sessions.go`, `internal/api/turns.go`
 - **No tocar:** `internal/mind/**`
 - **Terminado cuando:**
-  - [ ] `POST /sessions` acepta `arm` (`memory`, `boundary`, `action_format`, `variant`) y `seed`; `POST /turns` acepta `eval.filler_reply`. Fuera de `eval` se ignoran y no aparecen en la respuesta.
-  - [ ] `GET /debug/trace`, `GET /debug/memories?character=`, `POST /debug/clock` responden solo en `eval`; en `local` y `public`, 404 idéntico al de ruta inexistente (FF-17).
-- **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run 'TestDebugRoutes|TestArmIgnoredOutsideEval'`
+  - [x] `POST /sessions` acepta `arm` (`memory`, `boundary`, `action_format`, `variant`) y `seed`; `POST /turns` acepta `eval.filler_reply`. Fuera de `eval` se ignoran y no aparecen en la respuesta.
+  - [x] `GET /debug/trace`, `GET /debug/memories?character=`, `POST /debug/clock` responden solo en `eval`; en `local` y `public`, 404 idéntico al de ruta inexistente (FF-17).
+- **Verify:** `go test -tags=integration ./internal/api/... -count=1 -run 'TestDebugRoutes|TestArmIgnoredOutsideEval|TestEvalSwitches'`
 - **Fuera de alcance:** el efecto de cada brazo (T-043, T-051, T-056)
 
 ---
@@ -820,9 +838,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `internal/mind/arms.go`, `internal/mind/arms_test.go`, `internal/mind/context.go`, `internal/mind/turn.go`
 - **No tocar:** `internal/memory/**`
 - **Terminado cuando:**
-  - [ ] B0 a B4 cambian solo la sección de memorias del prompt; B5 solo con proveedor `openaicompat`, sin recorte de memorias.
-  - [ ] Con `filler_reply`, el turno recorre percepción, observaciones, persistencia, reloj y cola de fondo, sin llamar al modelo: decisión vacía y habla igual al texto dado; la traza lo marca como relleno.
-  - [ ] Variante de estado inicial aplicada al crear la sesión con `world.ApplyVariant`.
+  - [x] B0 a B4 cambian solo la sección de memorias del prompt; B5 solo con proveedor `openaicompat`, sin recorte de memorias.
+  - [x] Con `filler_reply`, el turno recorre percepción, observaciones, persistencia, reloj y cola de fondo, sin llamar al modelo: decisión vacía y habla igual al texto dado; la traza lo marca como relleno.
+  - [x] Variante de estado inicial aplicada al crear la sesión con `world.ApplyVariant`. Hecho en T-042, que crea la sesión (Q-38).
 - **Verify:** `go test ./internal/mind/... -count=1 -run 'TestMemoryArms|TestFiller'`
 - **Fuera de alcance:** brazos K y F
 
@@ -836,10 +854,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `lorekeep-eval run --suite <s> --model <id> [--arms ...] [--seeds n] [--set dev|test] [--max-cost-usd x]` · `lorekeep-eval check-results --suite <s> ...` · `script.load(path) -> Script` · `results.write(run) -> Path`
 - **Terminado cuando:**
-  - [ ] Esquema de guion de evaluation-plan §3 con todos los pasos; el ejecutor falla si un `say` o `probe` apunta a un personaje ausente.
-  - [ ] Arranca un servidor por modelo con la configuración de `models.lock.json`; comprueba el resumen con `/api/tags` y aborta si no coincide (FF-18).
-  - [ ] Escribe el JSON de resultados con todos los metadatos de evaluation-plan §10 y copia las bases de sesión a `eval/runs/`.
-  - [ ] `check-results` falla si faltan archivos, metadatos o si el conjunto de prueba no coincide con `FROZEN.sha256`.
+  - [x] Esquema de guion de evaluation-plan §3 con todos los pasos; el ejecutor falla si un `say` o `probe` apunta a un personaje ausente.
+  - [x] Arranca un servidor por modelo con la configuración de `models.lock.json`; comprueba el resumen con `/api/tags` y aborta si no coincide (FF-18). `models.lock.json` llega con T-016: las pruebas usan un archivo de bloqueo de prueba y un `/api/tags` simulado (Q-40).
+  - [x] Escribe el JSON de resultados con todos los metadatos de evaluation-plan §10 y copia las bases de sesión a `eval/runs/`. Las métricas con su intervalo y los identificadores de las sondas falladas los añade T-045 (Q-40).
+  - [x] `check-results` falla si faltan archivos, metadatos o si el conjunto de prueba no coincide con `FROZEN.sha256`. `FROZEN.sha256` llega con T-046: las pruebas congelan un conjunto propio.
 - **Verify:** `uv run --directory eval pytest tests/test_runner.py -m integration`
 - **Fuera de alcance:** métricas (T-045), jueces (T-047)
 
@@ -851,9 +869,9 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Tocar solo:** `eval/src/lorekeep_eval/stats.py`, `eval/src/lorekeep_eval/metrics/memory.py`, `eval/src/lorekeep_eval/metrics/latency.py`, `eval/tests/test_metrics_memory.py`, `eval/tests/fixtures/memory/`
 - **No tocar:** `eval/src/lorekeep_eval/runner.py`
 - **Terminado cuando:**
-  - [ ] Pruebas primero sobre transcripciones de referencia: recuerdo por tramo, actualización, recuperación por tramo, latencias p50/p95/p99 sobre muestras crudas, tokens por turno, exclusión del relleno.
-  - [ ] Wilson, remuestreo por sesión y McNemar exacto con resultados contrastados contra valores calculados a mano en las pruebas.
-  - [ ] Memoria falsa y abstención indebida aceptan el veredicto del juez como entrada (el juez llega en T-047).
+  - [x] Pruebas primero sobre transcripciones de referencia: recuerdo por tramo, actualización, recuperación por tramo, latencias p50/p95/p99 sobre muestras crudas, tokens por turno, exclusión del relleno.
+  - [x] Wilson, remuestreo por sesión y McNemar exacto con resultados contrastados contra valores calculados a mano en las pruebas.
+  - [x] Memoria falsa y abstención indebida aceptan el veredicto del juez como entrada (el juez llega en T-047). Las métricas van al campo `metrics` del archivo de resultados; las escribe `lorekeep-eval run` y las rehace `lorekeep-eval score` (Q-41).
 - **Verify:** `uv run --directory eval pytest tests/test_metrics_memory.py`
 - **Fuera de alcance:** informe (T-063)
 
@@ -1207,7 +1225,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Implementa:** FR-29 · **Decisión:** ADR-0005 · TH-8, AB-4, AC-12
 - **Depende de:** T-066
 - **Leer antes:** docs/security-baseline.md §6 (capas 1 y 2, notas)
-- **Tocar solo:** `internal/session/budget.go`, `internal/session/budget_test.go`, `internal/session/migrations/app/0003_budget.sql`, `internal/api/budget.go`
+- **Tocar solo:** `internal/session/budget.go`, `internal/session/budget_test.go`, `internal/session/migrations/app/0004_budget.sql` (la 0003 la tomó T-043, Q-39), `internal/api/budget.go`
 - **No tocar:** `internal/llm/**`
 - **Terminado cuando:**
   - [ ] Cada llamada descuenta antes de salir; con el tope alcanzado, todo turno recibe 429 `BUDGET_EXHAUSTED` y no se llama al proveedor.

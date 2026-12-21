@@ -45,7 +45,7 @@ Tesmora, una posta de relevo en una marisma salina donde los mensajes viajan com
 
 ## 9. Plan → [plan/tasks.md](plan/tasks.md) · [plan/README.md](plan/README.md)
 
-74 tareas en ocho hitos: M0 esqueleto andante (un turno atraviesa todos los componentes con el modelo simulado y CI completa), M1 el supuesto más riesgoso (modelo local en 8 GB), M2 cimientos bloqueantes, M3 a M5 una suite medida por hito, M6 comparación y análisis, M7 demo. Cada tarea con sus campos, archivos exactos y un Verify ejecutable; definición de terminado; comprobación de consistencia sin hallazgos críticos ni altos. La estimación supera el apetito en un 27 %; la decisión se toma al cerrar M0 (Q-1).
+75 tareas en ocho hitos: M0 esqueleto andante (un turno atraviesa todos los componentes con el modelo simulado y CI completa), M1 el supuesto más riesgoso (modelo local en 8 GB), M2 cimientos bloqueantes, M3 a M5 una suite medida por hito, M6 comparación y análisis, M7 demo. Cada tarea con sus campos, archivos exactos y un Verify ejecutable; definición de terminado; comprobación de consistencia sin hallazgos críticos ni altos. La estimación supera el apetito en un 29 %; la decisión se toma al cerrar M0 (Q-1).
 
 ## 10. Riesgos y deuda
 

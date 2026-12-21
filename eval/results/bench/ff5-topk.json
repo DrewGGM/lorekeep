@@ -1,0 +1,17 @@
+{
+  "check": "FF-5",
+  "command": "go test -tags=perf ./internal/embed/... -run TestTopKLatencyBudget -count=1 -v",
+  "date": "2026-12-20",
+  "commit": "e77a714",
+  "cpu": "AMD Ryzen 7 260 w/ Radeon 780M Graphics",
+  "gomaxprocs": 16,
+  "go": "go1.26.12 windows/amd64",
+  "vectors": 50000,
+  "dimensions": 1024,
+  "p50_ms": 12.98,
+  "p95_ms": 18.09,
+  "max_ms": 19.39,
+  "budget_p95_ms": 30,
+  "pass": true,
+  "note": "CPU shared with other processes during the run; an earlier run the same day gave p95 13.27 ms."
+}

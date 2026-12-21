@@ -124,7 +124,7 @@ Paquetes bajo `internal/`. Cada uno es dueño de sus tablas; ningún otro las to
 | Módulo | Es dueño de | API pública (en proceso) | Depende de |
 |---|---|---|---|
 | `world` | Estado del mundo (posiciones, objetos, banderas, reloj), catálogo de acciones, motor de reglas, eventos, percepción, horarios, rumores | `Apply(State, Action) (State, []Event, *Rejection)` · `CheckInvariants(State) error` · `Perceivers(State, Event) []EntityID` · `Tick(State, minutes) (State, []Event)` | nada interno |
-| `graph` | Aristas tipadas: confianza, parentesco, oficio, conocimiento de lore | `Trust(src, dst) int` · `AdjustTrust(src, dst, delta) error` · `KnownLore(character) []LoreID` · `Neighborhood(character, entities) []Edge` | nada interno |
+| `graph` | Lectura de las aristas tipadas: confianza, parentesco, oficio, conocimiento de lore. No las escribe: la confianza la cambia `world.Apply` con `adjust_trust` y la guarda `mind` | `Trust(src, dst) int` · `KnownLore(character) []LoreID` · `Neighborhood(character, entities) []Edge` · `Render(edges, names) []string` | nada interno |
 | `lore` | Entradas de lore, sus vectores, condiciones de revelación, testigos; recuperación filtrada; guarda de salida | `Retrieve(character, queryVec, RevealContext, k) []Entry` · `Stubs(character, RevealContext) []Stub` · `ScanCanaries(text, allowed) []LoreID` | `graph` (lectura), `embed` |
 | `memory` | Flujo de memoria por personaje, puntuación, recuperación, reflexión | `Append(owner, Memory)` · `Retrieve(owner, queryVec, now, Weights, k) []Scored` · `DueForReflection(owner) bool` · `Reflect(ctx, owner)` | `embed`, `llm` (solo reflexión) |
 | `mind` | Ciclo de turno, armado de contexto, prompts, cola de cognición de fondo | `Turn(ctx, *session.Session, TurnInput, emit) (TurnResult, error)` | `world`, `graph`, `lore`, `memory`, `llm`, `embed`, `trace` |
@@ -289,6 +289,7 @@ erDiagram
         text dst PK
         text type PK "trust | kin | role | knows"
         int weight "solo trust: -100 a 100"
+        text label "solo kin y role: brother-in-law, cordwright"
         int since_minute
     }
     WORLD_EVENT {
@@ -350,16 +351,16 @@ erDiagram
 |---|---|---|
 | `session` | `id`, `token_hash`, `created_at`, `last_seen_at`, `ip_hash`, `turn_count`, `mode`, `arm` (JSON), `seed`, `world_hash` | Ciclo de vida, límites, recolector |
 | `budget_ledger` | `day`, `provider`, `model`, `prompt_tokens`, `completion_tokens`, `cost_microusd` | Tope diario global |
-| `trace` | `turn_id`, `session_id`, `seq`, `model`, `arm`, `prompt_version`, `t_guard_ms`, `t_embed_ms`, `t_retrieve_ms`, `t_decide_ms`, `t_engine_ms`, `t_ttft_ms`, `t_speak_ms`, `t_total_ms`, `prompt_tokens_decide`, `prompt_tokens_speak`, `completion_tokens_decide`, `completion_tokens_speak`, `proposals`, `rejections` (JSON), `retrieved_memory_ids` (JSON), `retrieved_lore_ids` (JSON), `guard_incidents` (JSON), `status` | Fuente única de las métricas de latencia, tokens y acciones |
+| `trace` | `turn_id`, `session_id`, `seq`, `model`, `arm`, `prompt_version`, `t_guard_ms`, `t_embed_ms`, `t_retrieve_ms`, `t_decide_ms`, `t_engine_ms`, `t_ttft_ms`, `t_speak_ms`, `t_total_ms`, `prompt_tokens_decide`, `prompt_tokens_speak`, `completion_tokens_decide`, `completion_tokens_speak`, `proposals`, `rejections` (JSON), `retrieved_memory_ids` (JSON), `retrieved_lore_ids` (JSON), `guard_incidents` (JSON), `status`, `filler` (turno de relleno, fuera de las cifras) | Fuente única de las métricas de latencia, tokens y acciones |
 | `incident` | `at`, `session_id`, `kind`, `detail` | Guardas disparadas, límites alcanzados |
 
 En modo público la traza no guarda texto del jugador ni del modelo; en modo evaluación el texto completo queda en la base de la sesión, que el arnés copia a `eval/runs/`.
 
-### Índice del mundo (`data/world.db`, construido por `lorekeep world build`)
+### Índice del mundo (`data/world.db`, construido por `lorekeep world build`, o por `serve` si falta o no corresponde al mundo)
 
 | Tabla | Columnas |
 |---|---|
-| `lore` | `id`, `text`, `tags`, `secret` (0/1), `canary`, `reveal_condition` (JSON o nulo), `embedding` |
+| `lore` | `id`, `text`, `tags` (JSON), `secret` (0/1), `canary`, `reveal_condition` (predicado en la gramática de `rules.yaml`, o nulo), `stub_topic`, `embedding` |
 | `lore_known_by` | `lore_id`, `character_id` (se copia a aristas `knows` al crear la sesión) |
 | `world_meta` | `content_hash`, `embed_model`, `embed_dim`, `built_at` |
 
@@ -567,17 +568,17 @@ Una sola envoltura de error en toda la API; nunca un 200 con error dentro:
 {"error": {"code": "TURN_IN_PROGRESS", "message": "A turn is already running for this session.", "details": {"turn_id": "…"}}}
 ```
 
-Códigos: `INPUT_TOO_LONG` (400), `INVALID_REQUEST` (400), `UNAUTHORIZED` (401), `SESSION_NOT_FOUND` (404), `CHARACTER_NOT_PRESENT` (409), `TURN_IN_PROGRESS` (409), `ACTION_REJECTED` (409), `TURN_ID_CONFLICT` (409), `SESSION_TURN_LIMIT` (429), `RATE_LIMITED` (429), `BUDGET_EXHAUSTED` (429), `MODEL_UNAVAILABLE` (503).
+Códigos: `INPUT_TOO_LONG` (400), `INVALID_REQUEST` (400), `UNAUTHORIZED` (401), `SESSION_NOT_FOUND` (404), `TURN_NOT_FOUND` (404), `CHARACTER_NOT_PRESENT` (409), `TURN_IN_PROGRESS` (409), `ACTION_REJECTED` (409), `TURN_ID_CONFLICT` (409), `SESSION_TURN_LIMIT` (429), `RATE_LIMITED` (429), `BUDGET_EXHAUSTED` (429), `INTERNAL_ERROR` (500, sin detalle), `MODEL_UNAVAILABLE` (503).
 
 ### Contrato de idempotencia
 
 | Punto | Turnos (`POST /turns`) | Acciones del jugador (`POST /actions`) |
 |---|---|---|
 | Clave | `turn_id`, UUID que genera el cliente | Cabecera `Idempotency-Key`, UUID |
-| Almacén | Tabla `turn` de la sesión, escrita en la misma transacción que los efectos del motor | Columna `turn_id` de `world_event` con prefijo `act:` |
+| Almacén | Tabla `turn` de la sesión, escrita en la misma transacción que los efectos del motor | Tabla `player_action` con la respuesta guardada, en la misma transacción que los efectos; los eventos llevan en `world_event.turn_id` la clave con prefijo `act:` |
 | Vigencia | La vida de la sesión | La vida de la sesión |
 | Repetición | Misma clave y mismo cuerpo: se devuelve el resultado guardado como JSON, sin flujo y sin llamar al modelo. Misma clave y cuerpo distinto: 409 `TURN_ID_CONFLICT` | Igual |
-| En vuelo | Segundo envío mientras el primero corre: 409 `TURN_IN_PROGRESS` | Las acciones son instantáneas; se serializan por sesión |
+| En vuelo | Segundo envío mientras el primero corre: 409 `TURN_IN_PROGRESS` | Comparten el cerrojo de los turnos: una acción o un turno que llega mientras otro se atiende recibe 409 `TURN_IN_PROGRESS`, también la repetición de una acción guardada |
 
 Un turno que falla después de que el motor aplicó acciones queda como `failed` con sus efectos persistidos y visibles en `state`; no se revierte ni se reintenta solo. El cliente muestra el cambio de estado y un aviso de que el personaje no llegó a responder.
 
@@ -587,10 +588,10 @@ Local primero, proveedor detrás de un puerto. Decisión: [ADR-0005](adr/ADR-000
 
 | Papel | Candidato | Tamaño de descarga | Licencia | Herramientas | Fuente |
 |---|---|---|---|---|---|
-| Conversación, predeterminado | `qwen3:8b` | 5,2 GB | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/qwen3), [ficha del modelo](https://huggingface.co/Qwen/Qwen3-8B) |
+| Conversación, predeterminado provisional (Q-16) | `qwen3:8b` | 5,2 GB | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/qwen3), [ficha del modelo](https://huggingface.co/Qwen/Qwen3-8B) |
 | Conversación, pequeño | `qwen3:4b` | 2,5 GB | Apache-2.0 (misma familia) | Sí | [Ollama](https://ollama.com/library/qwen3) |
 | Conversación, alternativa | `gemma4:e4b` o `gemma4:e2b` | 6,6-9,5 GB y 4,6-7,5 GB según variante | Apache-2.0 | Sí | [Ollama](https://ollama.com/library/gemma4), [ficha del modelo](https://huggingface.co/google/gemma-4-e4b-it) |
-| Embeddings | Qwen3-Embedding-0.6B, 1.024 dimensiones | — | Apache-2.0 | — | [ficha de la familia](https://huggingface.co/Qwen/Qwen3-Embedding-8B) |
+| Embeddings | `qwen3-embedding:0.6b` (Qwen3-Embedding-0.6B), hasta 1.024 dimensiones | 639 MB | Apache-2.0 | — | [Ollama](https://ollama.com/library/qwen3-embedding), [ficha del modelo](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) |
 | Alojado, comparación | Gemini 3.1 Flash-Lite | — | Comercial | — | [precios](https://aistudio.google.com/docs/pricing) |
 | Alojado, alternativa | `qwen3-30b-a3b-fp8` en Workers AI | — | Comercial sobre pesos abiertos | — | [precios](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 
@@ -599,7 +600,7 @@ Notas sobre lo verificado y lo que no:
 - Los tamaños y la etiqueta de herramientas salen de las páginas de Ollama; las licencias, de las fichas en Hugging Face. La página de Ollama de `gemma4` da rangos de tamaño por variante, no una cifra, así que si `e4b` cabe en 8 GB con contexto de 4.096 es una pregunta para M1.
 - Qwen3 permite desactivar el razonamiento previo con un interruptor en el prompt ([ficha](https://huggingface.co/Qwen/Qwen3-8B)); se desactiva en las dos fases por latencia.
 - La salida restringida por esquema está documentada para la API de chat de Ollama y para su extremo compatible mediante `response_format` ([documentación](https://docs.ollama.com/capabilities/structured-outputs)). La misma página advierte que la nube de Ollama no la admite; aquí solo se usa en local.
-- Que el modelo de embeddings esté publicado en la biblioteca de Ollama con esa etiqueta no lo verifiqué; si no lo está, el plan B es otro modelo de embeddings abierto disponible allí, y la dimensión pasa a ser un parámetro de construcción del índice.
+- El modelo de embeddings está en la biblioteca de Ollama como `qwen3-embedding:0.6b` (639 MB), comprobado en su página en T-030 (Q-3); la dimensión la lee el adaptador de la respuesta del modelo y queda como parámetro de construcción del índice.
 - Costo alojado estimado por turno (4.400 tokens de entrada entre las dos llamadas, 160 de salida), calculado por mí con los precios publicados: Gemini 3.1 Flash-Lite a 0,25 y 1,50 USD por millón da unos 0,0013 USD; `qwen3-30b-a3b-fp8` a 0,051 y 0,335 USD por millón da unos 0,0003 USD. La cognición de fondo añade hasta un 30 %. Workers AI incluye 10.000 neuronas gratis al día; a 0,011 USD por 1.000 neuronas, un turno son unas 25 neuronas, es decir, unos 400 turnos diarios dentro de la capa gratuita (cálculo propio).
 - La página de precios de Gemini anuncia redirecciones de modelos el 1 de diciembre de 2026: un identificador fijado hoy puede caducar antes de M6. Por eso el identificador del modelo es configuración y queda escrito en cada archivo de resultados.
 
@@ -611,15 +612,15 @@ Variables de entorno, validadas al arrancar; un valor inválido impide el arranq
 |---|---|---|
 | `LOREKEEP_MODE` | `local`, `eval`, `public` | `local` |
 | `LOREKEEP_PROVIDER` | `fake`, `ollama`, `openaicompat` | `ollama` |
-| `LOREKEEP_MODEL` | Identificador del modelo de conversación | `qwen3:8b` |
-| `LOREKEEP_EMBED_MODEL` | Identificador del modelo de embeddings | Se fija en M1 |
-| `LOREKEEP_LLM_BASE_URL` | URL del proveedor | `http://127.0.0.1:11434` |
+| `LOREKEEP_MODEL` | Identificador del modelo de conversación | `qwen3:8b` (provisional, Q-16) |
+| `LOREKEEP_EMBED_MODEL` | Identificador del modelo de embeddings | `qwen3-embedding:0.6b` (Q-3) |
+| `LOREKEEP_LLM_BASE_URL` | URL del proveedor; con `openaicompat`, hasta la versión de la API (`https://host/v1`) | `http://127.0.0.1:11434`; con `openaicompat`, `http://127.0.0.1:11434/v1` |
 | `LOREKEEP_LLM_API_KEY` | Clave del proveedor alojado | vacío |
 | `LOREKEEP_DATA_DIR` | Carpeta de datos | `./data` |
 | `LOREKEEP_ADDR` | Dirección de escucha | `127.0.0.1:8787` |
 | `LOREKEEP_DAILY_TOKEN_BUDGET` | Tope diario global de tokens (solo `public`) | `1500000` |
 
-El modo `eval` solo arranca si la dirección de escucha es de bucle local. El modo `public` rechaza `LOREKEEP_PROVIDER=fake` y exige presupuesto.
+El modo `eval` solo arranca si la dirección de escucha es de bucle local. El modo `public` rechaza `LOREKEEP_PROVIDER=fake` y exige presupuesto. Con clave, la URL del proveedor es `https` o de bucle local (Q-37).
 
 ## 15. Espina de decisiones
 

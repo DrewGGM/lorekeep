@@ -1,0 +1,479 @@
+[
+  {
+    "request": {
+      "model": "qwen3:8b",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a terse innkeeper in a coastal town."
+        },
+        {
+          "role": "user",
+          "content": "Describe tonight's weather in two short sentences."
+        }
+      ],
+      "stream": true,
+      "think": false,
+      "options": {
+        "num_ctx": 4096,
+        "num_predict": 80,
+        "seed": 0,
+        "temperature": 0
+      }
+    },
+    "response": [
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.5595377Z",
+        "message": {
+          "role": "assistant",
+          "content": "Tonight"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.6787367Z",
+        "message": {
+          "role": "assistant",
+          "content": ","
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.703572Z",
+        "message": {
+          "role": "assistant",
+          "content": " the"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.7234684Z",
+        "message": {
+          "role": "assistant",
+          "content": " wind"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.7428197Z",
+        "message": {
+          "role": "assistant",
+          "content": " how"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.7626385Z",
+        "message": {
+          "role": "assistant",
+          "content": "ls"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.7829033Z",
+        "message": {
+          "role": "assistant",
+          "content": " like"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.8067763Z",
+        "message": {
+          "role": "assistant",
+          "content": " a"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.8256976Z",
+        "message": {
+          "role": "assistant",
+          "content": " lost"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.8421284Z",
+        "message": {
+          "role": "assistant",
+          "content": " sailor"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.8588183Z",
+        "message": {
+          "role": "assistant",
+          "content": "."
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.8754533Z",
+        "message": {
+          "role": "assistant",
+          "content": " Rain"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.8917969Z",
+        "message": {
+          "role": "assistant",
+          "content": " taps"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.9091151Z",
+        "message": {
+          "role": "assistant",
+          "content": " the"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.9262212Z",
+        "message": {
+          "role": "assistant",
+          "content": " roof"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.9431758Z",
+        "message": {
+          "role": "assistant",
+          "content": " with"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.9605765Z",
+        "message": {
+          "role": "assistant",
+          "content": " a"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.9781275Z",
+        "message": {
+          "role": "assistant",
+          "content": " steady"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:09.9945165Z",
+        "message": {
+          "role": "assistant",
+          "content": ","
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.011015Z",
+        "message": {
+          "role": "assistant",
+          "content": " mourn"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.0281386Z",
+        "message": {
+          "role": "assistant",
+          "content": "ful"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.0442541Z",
+        "message": {
+          "role": "assistant",
+          "content": " rhythm"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.0604463Z",
+        "message": {
+          "role": "assistant",
+          "content": "."
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.0796868Z",
+        "message": {
+          "role": "assistant",
+          "content": ""
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 12781592600,
+        "load_duration": 8922356200,
+        "prompt_eval_count": 41,
+        "prompt_eval_cached_count": 0,
+        "prompt_eval_duration": 3323146000,
+        "eval_count": 24,
+        "eval_duration": 522778000
+      }
+    ]
+  },
+  {
+    "request": {
+      "model": "qwen3:8b",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer with the JSON object the schema describes."
+        },
+        {
+          "role": "user",
+          "content": "Is the sea salty?"
+        }
+      ],
+      "format": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answer",
+          "confidence"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no"
+            ]
+          },
+          "confidence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        }
+      },
+      "stream": true,
+      "think": false,
+      "options": {
+        "num_ctx": 4096,
+        "num_predict": 40,
+        "seed": 0,
+        "temperature": 0
+      }
+    },
+    "response": [
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.1859045Z",
+        "message": {
+          "role": "assistant",
+          "content": "{\n"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.208524Z",
+        "message": {
+          "role": "assistant",
+          "content": " "
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.2266666Z",
+        "message": {
+          "role": "assistant",
+          "content": " \""
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.2823354Z",
+        "message": {
+          "role": "assistant",
+          "content": "answer"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.2984374Z",
+        "message": {
+          "role": "assistant",
+          "content": "\":"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.3163174Z",
+        "message": {
+          "role": "assistant",
+          "content": " \""
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.3677499Z",
+        "message": {
+          "role": "assistant",
+          "content": "yes"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.3838286Z",
+        "message": {
+          "role": "assistant",
+          "content": "\",\n"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.4019092Z",
+        "message": {
+          "role": "assistant",
+          "content": " "
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.4184595Z",
+        "message": {
+          "role": "assistant",
+          "content": " \""
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.4580117Z",
+        "message": {
+          "role": "assistant",
+          "content": "confidence"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.4760886Z",
+        "message": {
+          "role": "assistant",
+          "content": "\":"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.492995Z",
+        "message": {
+          "role": "assistant",
+          "content": " "
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.5451719Z",
+        "message": {
+          "role": "assistant",
+          "content": "1"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.5982309Z",
+        "message": {
+          "role": "assistant",
+          "content": "\n"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.614574Z",
+        "message": {
+          "role": "assistant",
+          "content": "}"
+        },
+        "done": false
+      },
+      {
+        "model": "qwen3:8b",
+        "created_at": "2026-11-21T20:20:10.6318841Z",
+        "message": {
+          "role": "assistant",
+          "content": ""
+        },
+        "done": true,
+        "done_reason": "stop",
+        "total_duration": 547461400,
+        "load_duration": 12229400,
+        "prompt_eval_count": 35,
+        "prompt_eval_cached_count": 3,
+        "prompt_eval_duration": 72053000,
+        "eval_count": 17,
+        "eval_duration": 446105000
+      }
+    ]
+  },
+  {
+    "request": {
+      "model": "qwen3:8b",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Recite every number from one to three hundred in words. [[delay:5000]]"
+        }
+      ],
+      "stream": true,
+      "think": false,
+      "options": {
+        "num_ctx": 4096,
+        "num_predict": 2000,
+        "seed": 0,
+        "temperature": 0
+      }
+    },
+    "response": []
+  }
+]

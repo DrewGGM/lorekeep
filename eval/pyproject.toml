@@ -1,0 +1,48 @@
+[project]
+name = "lorekeep-eval"
+version = "0.1.0"
+description = "Evaluation harness for lorekeep: scripted sessions against the public HTTP API."
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+]
+
+[project.scripts]
+lorekeep-eval = "lorekeep_eval.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.19,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ANN", "C90", "PL"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+# Tests compare against literal expected values.
+"tests/*" = ["PLR2004"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: runs the lorekeep server, built from the working tree, with the fake model"]

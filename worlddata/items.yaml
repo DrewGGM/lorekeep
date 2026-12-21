@@ -1,0 +1,37 @@
+# The ten items (world bible section 5). Each is held by exactly one
+# character or lies at exactly one place; only the loose ones can be taken.
+items:
+  - id: workshop_key
+    name: workshop key
+    held_by: maren
+  - id: string_fragment
+    name: cord fragment
+    held_by: nell
+  - id: debt_book
+    name: debt book
+    held_by: ilse
+  - id: crossing_log
+    name: crossing log
+    held_by: sefa
+  - id: salt_cake
+    name: salt cake
+    held_by: tobren
+  - id: knot_chart
+    name: knot chart
+    takeable: true
+    at: cordwright_workshop
+  - id: tide_table
+    name: tide table
+    takeable: true
+    at: bell_tower
+  - id: lantern
+    name: lantern
+    takeable: true
+    at: causeway_head
+  - id: eel_trap
+    name: eel trap
+    takeable: true
+    at: east_jetty
+  - id: runner_satchel
+    name: Teo's satchel
+    at: relay_hall

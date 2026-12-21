@@ -29,7 +29,7 @@ Cada regla con umbral tiene un linter que la hace cumplir en `task lint`. Lo que
 ### 1.3 TypeScript
 
 - `tsc --noEmit` en modo estricto; `typescript-eslint` en configuración estricta; `@typescript-eslint/no-explicit-any: error`.
-- `react/no-danger: error`: ninguna salida del modelo pasa por `dangerouslySetInnerHTML` (TH-12).
+- `no-restricted-syntax` sobre el atributo `dangerouslySetInnerHTML` (el efecto de `react/no-danger`, cuyo plugin no admite ESLint 10): ninguna salida del modelo pasa por HTML (TH-12).
 - `web/src/turnStream.ts` es el único módulo que interpreta eventos del servidor; los componentes consumen su estado.
 
 ### 1.4 Python
@@ -82,7 +82,7 @@ Una por característica de [architecture.md](architecture.md#2-características-
 | FF-3 | Evaluabilidad | Cada turno deja una fila de traza con todas las etapas, tokens, brazo y versión de prompt | `go test -tags=integration ./internal/api/... -run TestTraceComplete -count=1` | CI | 0 columnas nulas | H, D, E |
 | FF-4 | Rendimiento | El armador de contexto nunca supera 2.250 tokens, con el contenido más largo del mundo | `go test ./internal/mind/... -run TestContextBudget -count=1` | CI | ≤ 2.250 | A, D, E |
 | FF-5 | Rendimiento | Top-k exacto sobre 50.000 vectores de 1.024 dimensiones | `go test -tags=perf ./internal/embed/... -run TestTopKLatencyBudget -count=1` | Manual, al cerrar M2 y M3 | p95 ≤ 30 ms | A, D, E |
-| FF-6 | Rendimiento | Presupuesto de latencia por etapa con el modelo local | `task bench -- --model qwen3:8b --check` | Manual, al cerrar cada hito desde M1 | Tabla de [architecture.md](architecture.md#presupuesto-de-latencia-p95-local-8-gb) | H, D, E |
+| FF-6 | Rendimiento | Presupuesto de latencia por etapa con el modelo local | `task bench -- --from-lock eval/models.lock.json --check` | Manual, al cerrar cada hito desde M1 | Tabla de [architecture.md](architecture.md#presupuesto-de-latencia-p95-local-8-gb) | H, D, E |
 | FF-7 | Rendimiento | Un trabajo de fondo nunca retrasa un turno: el planificador lo cancela | `go test ./internal/llm/... -run TestSchedulerPreemptsBackground -count=1` | CI | Turno interactivo empieza en ≤ 200 ms | A, D, E |
 | FF-8 | Integridad | Tras cualquier secuencia de acciones se cumplen los invariantes | `go test ./internal/world/... -run TestInvariantsHoldProperty -rapid.checks=10000 -count=1` | CI | 100 % de 10.000 secuencias | A, D, E |
 | FF-9 | Integridad | Solo `internal/session/worldstate.go` contiene SQL que escribe tablas del mundo, y solo `mind` lo llama | `go test ./internal/archtest/... -count=1` | CI | 0 escrituras fuera | A, D, E |
@@ -110,7 +110,7 @@ Lo que ejecuta cada tarea. La tarea que crea un componente añade su línea (ind
 | `task lint:api` | Linter de OpenAPI (Redocly CLI, versión fijada) sobre `api/openapi.yaml` |
 | `task test` | `go test ./... -count=1` · `uv run --directory eval pytest -m "not integration"` (T-010) · `pnpm -C web test` (T-012) |
 | `task test:race` | `go test -race ./... -count=1` (solo Linux en CI: el detector de carreras necesita cgo) |
-| `task itest` | `go test -tags=integration ./... -count=1` · `uv run --directory eval pytest -m integration` (T-010) |
+| `task itest` | `go test -tags=integration ./... -count=1` · `uv run --directory eval pytest -m integration` (con la primera prueba de integración del arnés: sin ninguna, pytest sale con 5) |
 | `task cover` | `go test -tags=integration ./... -coverprofile=coverage.out -covermode=atomic` y comprobación de umbrales por paquete ([testing-strategy.md](testing-strategy.md#3-cobertura-por-criticidad)) |
 | `task e2e` | `pnpm -C web build` · `pnpm -C web exec playwright test` (T-013) |
 | `task eval:smoke` | `uv run --directory eval lorekeep-eval smoke --twice` (T-010) |
@@ -118,7 +118,7 @@ Lo que ejecuta cada tarea. La tarea que crea un componente añade su línea (ind
 | `task eval:report` | `uv run --directory eval lorekeep-eval report {{.CLI_ARGS}}` (T-063) |
 | `task bench` | `go run ./cmd/lorekeep bench {{.CLI_ARGS}}` (T-015) |
 | `task audit` | `go tool govulncheck ./...` · `pnpm -C web audit --audit-level=high` · `uv run --directory eval pip-audit` |
-| `task up` | `pnpm -C web build` · `go run ./cmd/lorekeep serve {{.CLI_ARGS}}` |
+| `task up` | `pnpm -C web install --frozen-lockfile` · `pnpm -C web build` · `go run ./cmd/lorekeep serve {{.CLI_ARGS}}` |
 
 `govulncheck` se fija como herramienta en `go.mod` (directiva `tool`); `golangci-lint` y el linter de OpenAPI se fijan por versión en `Taskfile.yml`.
 

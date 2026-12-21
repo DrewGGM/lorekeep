@@ -1,6 +1,6 @@
 # lorekeep — Hitos y capacidad
 
-Última actualización: 2026-11-20. Las tareas están en [tasks.md](tasks.md); este archivo da la vista por hitos, la capacidad frente al apetito del [PRD](../prd.md#apetito) y el procedimiento de la comprobación de consistencia.
+Última actualización: 2026-12-20. Las tareas están en [tasks.md](tasks.md); este archivo da la vista por hitos, la capacidad frente al apetito del [PRD](../prd.md#apetito) y el procedimiento de la comprobación de consistencia.
 
 ## Hitos
 
@@ -9,7 +9,7 @@ Orden por riesgo: esqueleto andante, supuesto más riesgoso, cimientos bloqueant
 | Hito | Objetivo | Tareas | Fecha objetivo | Salida |
 |---|---|---|---|---|
 | M0 | Esqueleto andante | T-001 a T-013 | 2026-12-13 | Un turno con modelo simulado atraviesa cliente, API, mente, motor y base; traza; CI con L1 a L4 |
-| M1 | Modelo local en 8 GB | T-014 a T-016 | 2026-12-20 | Banco de 60 prompts; modelo predeterminado fijado o reencuadre registrado |
+| M1 | Modelo local en 8 GB | T-014 a T-016 y T-075 | 2026-12-20 | Banco de 60 prompts; modelo predeterminado fijado o reencuadre registrado |
 | M2 | Cimientos (bloqueante) | T-017 a T-033 | 2027-01-10 | Motor completo con propiedades, reloj, percepción, mundo y lore validados, embeddings, índice, grafo |
 | M3 | Memoria medida | T-034 a T-048 | 2027-01-31 | `memory-core` con B0 a B4 y tres semillas en B4 |
 | M4 | Límites medidos | T-049 a T-055 | 2027-02-21 | `leaks` con K0, K1, K2 |
@@ -32,11 +32,13 @@ flowchart LR
     M6 --> M7[M7 demo]
 ```
 
+M2 avanza con T-075 y T-016 abiertas, porque no depende del modelo; M1 no cerró en su fecha objetivo (Q-15).
+
 Camino crítico dentro de los hitos (cada flecha es "depende de"):
 
 ```
 T-001 → T-003 → T-006 → T-007 → T-009 → T-010 → T-013                 (M0)
-T-014 → T-015 → T-016                                                  (M1)
+T-014 → T-015 → T-075 → T-016                                          (M1)
 T-020 → T-022 → T-025 → T-026 → T-027 → T-028 → T-029 → T-031 → T-036   (M2 → M3)
 T-036 → T-038 → T-043 → T-044 → T-045 → T-046 → T-047 → T-048          (M3)
 T-049 → T-051 → T-055                                                  (M4)
@@ -52,14 +54,14 @@ Estimación por tamaño (XS 1 h, S 2 h, M 3 h, L 5 h; las de contenido, por su t
 
 | Lote | Hitos | Semanas | Horas disponibles | Horas estimadas | Diferencia |
 |---|---|---|---|---|---|
-| 1 | M0, M1, M2 | 7 (incluida la de margen) | 63 | 36 + 10 + 48 = 94 | +49 % |
+| 1 | M0, M1, M2 | 7 (incluida la de margen) | 63 | 36 + 13 + 48 = 97 | +54 % |
 | 2 | M3, M4 | 6 | 54 | 48 + 19 = 67 | +24 % |
 | 3 | M5, M6, M7 | 6 | 54 | 22 + 8 + 27 = 57 | +6 % |
-| **Total** | | **19** | **171** | **218** | **+27 %** |
+| **Total** | | **19** | **171** | **221** | **+29 %** |
 
 El plan, tal como está descompuesto, no cabe en el apetito del PRD. Las estimaciones son mías y no están medidas; la primera medición real es M0.
 
-Lo que ahorra el orden de recorte del PRD, aplicado entero: planes al alba y rumores (T-061, T-062: 6 h); comparación con dos modelos (≈ 1 h, casi todo es tiempo de máquina); demo solo de reproducción (T-066, T-067, T-068, T-073: 11 h); persona solo determinista (T-059: 3 h). Total ≈ 21 h, que deja el plan en ≈ 197 h, todavía un 15 % por encima.
+Lo que ahorra el orden de recorte del PRD, aplicado entero: planes al alba y rumores (T-061, T-062: 6 h); comparación con dos modelos (≈ 1 h, casi todo es tiempo de máquina); demo solo de reproducción (T-066, T-067, T-068, T-073: 11 h); persona solo determinista (T-059: 3 h). Total ≈ 21 h, que deja el plan en ≈ 200 h, todavía un 17 % por encima.
 
 ### Regla de replanificación
 

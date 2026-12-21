@@ -154,13 +154,13 @@ Lo que no se hace: moderación con un segundo modelo en línea. Añadiría una l
 
 ## 8. Cadena de suministro
 
-- [ ] Archivos de bloqueo en el repositorio e instalación congelada en CI: `go mod verify`, `pnpm install --frozen-lockfile`, `uv sync --frozen`.
-- [ ] Análisis de vulnerabilidades bloqueante en CI: `govulncheck ./...`, `pnpm audit --audit-level=high`, `uv run pip-audit`. Los tres detrás de `task audit`.
-- [ ] Acciones de CI fijadas por resumen de commit, con permisos mínimos por trabajo.
-- [ ] Cada dependencia nueva añade su línea al registro de [adr/README.md](adr/README.md).
+- [x] Archivos de bloqueo en el repositorio e instalación congelada en CI: `go mod verify`, `pnpm install --frozen-lockfile`, `uv sync --frozen` (`uv run --frozen` en `Taskfile.yml`).
+- [x] Análisis de vulnerabilidades bloqueante en CI: `govulncheck ./...`, `pnpm audit --audit-level=high`, `uv run pip-audit`. Los tres detrás de `task audit`.
+- [x] Acciones de CI fijadas por resumen de commit, con permisos mínimos por trabajo (`contents: read` para todo el flujo).
+- [x] Cada dependencia nueva añade su línea al registro de [adr/README.md](adr/README.md).
 - [ ] Modelos fijados por resumen en `eval/models.lock.json`; licencias anotadas junto a cada uno; cambiar de modelo obliga a volver a correr las suites afectadas.
 - [ ] La imagen de contenedor de la demo parte de una base fijada por resumen, corre con usuario sin privilegios y no incluye pesos de modelos.
-- [ ] Los pesos nunca entran al repositorio (`.gitignore`).
+- [x] Los pesos nunca entran al repositorio (`.gitignore`).
 
 Lista de materiales por versión y atestación de procedencia: fuera de alcance; el artefacto publicado es código fuente.
 
@@ -172,14 +172,15 @@ Solo los puntos que aplican a este sistema, con su estado. "Diseñado" significa
 
 | Control | Estado | Dónde |
 |---|---|---|
-| Consultas parametrizadas; nunca SQL concatenado | Diseñado | `session`, todos los módulos con tablas |
-| Validación en la frontera con esquema estricto: tipos, longitudes, enumerados; 400 con detalle | Diseñado | `api`, T-007 |
-| Comprobación de token en cada ruta de sesión; denegar por defecto | Diseñado | `api`, T-007 |
-| Identificadores aleatorios, no secuenciales | Diseñado | `session`, T-003 |
-| Secretos solo por variable de entorno; nunca en código, registros ni paquete del cliente | Diseñado | configuración, T-041 |
+| Consultas parametrizadas; nunca SQL concatenado | Hecho | `session`, `trace`, T-003; cada módulo nuevo con tablas lo mantiene |
+| Validación en la frontera con esquema estricto: tipos, longitudes, enumerados; 400 con detalle | Hecho | `api`, T-007 |
+| Comprobación de token en cada ruta de sesión; denegar por defecto | Hecho | `api`, T-007 |
+| Identificadores aleatorios, no secuenciales | Hecho | `session`, T-003 |
+| Secretos solo por variable de entorno; nunca en código, registros ni paquete del cliente | Hecho | configuración, T-041 |
 | Cabeceras de seguridad y política de contenido; HSTS en la demo | Diseñado | `api`, T-071 |
-| CORS con lista explícita; el cliente se sirve desde el mismo origen | Diseñado | `api`, T-007 |
-| Errores sin detalles internos: código estable, sin trazas de pila ni rutas | Diseñado | `api`, T-007 |
+| CORS con lista explícita; el cliente se sirve desde el mismo origen | Hecho | `api`, T-007 |
+| Peticiones que cambian algo enviadas desde otro sitio, rechazadas con 403 (`Sec-Fetch-Site`, `Origin`) | Hecho | `api`, T-007 |
+| Errores sin detalles internos: código estable, sin trazas de pila ni rutas | Hecho | `api`, T-007 |
 | Fallo cerrado: un error nunca amplía el acceso ni salta un límite | Diseñado | `api`, `session` |
 | Registro de eventos de seguridad: límites alcanzados, guardas disparadas, tokens inválidos | Diseñado | `trace`, T-070 |
 | Sin texto del jugador en registros en modo público | Diseñado | `trace`, T-070 |
@@ -231,6 +232,6 @@ No aplican: contraseñas, sesiones de usuario, renovación de tokens, OAuth, car
 - [x] STRIDE por elemento; cada amenaza con disposición y dueño.
 - [x] Casos de abuso para las historias P0 y P1 y para toda entrada que llega al modelo.
 - [x] Cada mitigación nombra su prueba; la tarea que la implementa está en [plan/tasks.md](plan/tasks.md).
-- [ ] Controles de cadena de suministro configurados en CI. Pendiente por definición: se configuran en T-001 y T-071; hoy solo están decididos.
+- [x] Controles de cadena de suministro configurados en CI (sección 8). Quedan los de la imagen de contenedor (T-071) y la fijación de modelos (T-016).
 - [x] Riesgos aceptados con dueño y caducidad.
 - [x] Lista de control de funciones con modelo recorrida.

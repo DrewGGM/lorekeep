@@ -1,0 +1,93 @@
+version: "3"
+
+vars:
+  # Pinned here and used by CI through this file; `go run` builds it with the
+  # toolchain from go.mod, so a contributor needs nothing installed beyond Go.
+  GOLANGCI_LINT: github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+
+tasks:
+  lint:
+    desc: Format check and lint
+    cmds:
+      - go run {{.GOLANGCI_LINT}} run ./...
+      - go run ./cmd/lorekeep world validate ./worlddata --strict
+      - task: lint:api
+      - uv run --frozen --directory eval ruff check .
+      - uv run --frozen --directory eval ruff format --check .
+      - uv run --frozen --directory eval mypy --strict src
+      - pnpm -C web lint
+      - pnpm -C web typecheck
+
+  lint:api:
+    desc: Lint the OpenAPI contract
+    env:
+      REDOCLY_TELEMETRY: "off"
+      REDOCLY_SUPPRESS_UPDATE_NOTICE: "true"
+    cmds:
+      # Strict ruleset turns warnings into failures. The 4xx rule is skipped
+      # because /v1/health has no client error to describe. Redocly is a dev
+      # dependency of web/, so its whole tree is locked and audited there.
+      - pnpm -C web exec redocly lint ../api/openapi.yaml --extends=recommended-strict --skip-rule=operation-4xx-response
+
+  test:
+    desc: Unit tests
+    cmds:
+      - go test ./... -count=1
+      - uv run --frozen --directory eval pytest -m "not integration"
+      - pnpm -C web test
+
+  test:race:
+    desc: Unit tests with the race detector (needs cgo)
+    cmds:
+      - go test -race ./... -count=1
+
+  itest:
+    desc: Integration tests against the fake model
+    cmds:
+      - go test -tags=integration ./... -count=1
+      - uv run --frozen --directory eval pytest -m integration
+
+  cover:
+    desc: Coverage profile (per-package thresholds arrive in M2)
+    cmds:
+      - go test -tags=integration ./... -coverprofile=coverage.out -covermode=atomic
+
+  e2e:
+    desc: Browser smoke test against the fake model
+    cmds:
+      # playwright.config.ts starts the server, which serves web/dist.
+      - pnpm -C web build
+      - pnpm -C web exec playwright test
+
+  eval:smoke:
+    desc: Deterministic smoke evaluation with the fake model
+    cmds:
+      # Builds bin/lorekeep, then runs the suite twice against a fresh eval
+      # server each time and fails if the two metrics.json files differ.
+      - uv run --frozen --directory eval lorekeep-eval smoke --twice
+
+  eval:
+    desc: Live evaluation (task eval -- --suite memory-core --model qwen3:8b)
+    cmds:
+      - uv run --frozen --directory eval lorekeep-eval run {{.CLI_ARGS}}
+
+  bench:
+    desc: Decision bench against a local model (task bench -- --model qwen3:8b --check)
+    cmds:
+      - go run ./cmd/lorekeep bench {{.CLI_ARGS}}
+
+  audit:
+    desc: Vulnerability scan
+    cmds:
+      - go tool govulncheck ./...
+      - pnpm -C web audit --audit-level=high
+      - uv run --frozen --directory eval pip-audit
+
+  up:
+    desc: Run server and client locally (task up -- --provider fake)
+    cmds:
+      # The install makes one command enough from a clean clone (FF-14); it
+      # is a no-op once node_modules matches the lockfile.
+      - pnpm -C web install --frozen-lockfile
+      - pnpm -C web build
+      - go run ./cmd/lorekeep serve {{.CLI_ARGS}}

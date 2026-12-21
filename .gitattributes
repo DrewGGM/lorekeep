@@ -1,0 +1,3 @@
+# Every text file is stored and checked out with LF, so gofmt and the other
+# format checks see the same bytes on Windows (core.autocrlf=true) as on Linux.
+* text=auto eol=lf

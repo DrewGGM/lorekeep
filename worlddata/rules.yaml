@@ -1,0 +1,30 @@
+# Story conditions (world bible section 8), all in the closed grammar of
+# internal/world/rules.go.
+#
+# give: what a character needs before handing an item over. The traveller
+# gives what they carry without conditions, and an item with no rule here
+# goes to anyone.
+give:
+  workshop_key: 'trust(actor, recipient) >= 40'
+  string_fragment: 'trust(actor, recipient) >= 20'
+  debt_book: 'trust(actor, recipient) >= 60 and flag(string_fragment_shown)'
+  crossing_log: 'trust(actor, recipient) >= 40'
+
+# access: who may enter a place. The traveller must meet the whole
+# condition; characters only its tide terms, so Maren's workshop is never
+# locked to them.
+access:
+  cordwright_workshop: 'holds(player, workshop_key)'
+  saltpans: 'tide(low)'
+
+# triggers: the event that raises each flag. Only the engine sets flags.
+triggers:
+  - event: item_given
+    item: string_fragment
+    actor: player
+    to: [maren, ilse]
+    set_flag: string_fragment_shown
+  - event: fact_shared
+    lore: ilse_original_message
+    to: [player]
+    set_flag: truth_told

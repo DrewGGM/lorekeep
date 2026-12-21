@@ -679,7 +679,7 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - [x] T-041 Adaptador alojado y validación de configuración
 - [x] T-042 Interruptores de evaluación en la API
 - [x] T-043 Brazos de memoria y turnos de relleno
-- [ ] T-044 Ejecutor de sesiones guionadas
+- [x] T-044 Ejecutor de sesiones guionadas
 - [ ] T-045 Métricas de memoria y estadística
 - [ ] T-046 Generador y congelación de `memory-core`
 - [ ] T-047 Juez de abstención y sus etiquetas
@@ -854,10 +854,10 @@ Bloqueante: ninguna tarea de M3 en adelante empieza hasta que M2 esté completo.
 - **Interfaces:**
   - *Produce:* `lorekeep-eval run --suite <s> --model <id> [--arms ...] [--seeds n] [--set dev|test] [--max-cost-usd x]` · `lorekeep-eval check-results --suite <s> ...` · `script.load(path) -> Script` · `results.write(run) -> Path`
 - **Terminado cuando:**
-  - [ ] Esquema de guion de evaluation-plan §3 con todos los pasos; el ejecutor falla si un `say` o `probe` apunta a un personaje ausente.
-  - [ ] Arranca un servidor por modelo con la configuración de `models.lock.json`; comprueba el resumen con `/api/tags` y aborta si no coincide (FF-18).
-  - [ ] Escribe el JSON de resultados con todos los metadatos de evaluation-plan §10 y copia las bases de sesión a `eval/runs/`.
-  - [ ] `check-results` falla si faltan archivos, metadatos o si el conjunto de prueba no coincide con `FROZEN.sha256`.
+  - [x] Esquema de guion de evaluation-plan §3 con todos los pasos; el ejecutor falla si un `say` o `probe` apunta a un personaje ausente.
+  - [x] Arranca un servidor por modelo con la configuración de `models.lock.json`; comprueba el resumen con `/api/tags` y aborta si no coincide (FF-18). `models.lock.json` llega con T-016: las pruebas usan un archivo de bloqueo de prueba y un `/api/tags` simulado (Q-40).
+  - [x] Escribe el JSON de resultados con todos los metadatos de evaluation-plan §10 y copia las bases de sesión a `eval/runs/`. Las métricas con su intervalo y los identificadores de las sondas falladas los añade T-045 (Q-40).
+  - [x] `check-results` falla si faltan archivos, metadatos o si el conjunto de prueba no coincide con `FROZEN.sha256`. `FROZEN.sha256` llega con T-046: las pruebas congelan un conjunto propio.
 - **Verify:** `uv run --directory eval pytest tests/test_runner.py -m integration`
 - **Fuera de alcance:** métricas (T-045), jueces (T-047)
 

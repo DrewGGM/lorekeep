@@ -45,3 +45,4 @@ max-statements = 50
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: runs the lorekeep server, built from the working tree, with the fake model"]

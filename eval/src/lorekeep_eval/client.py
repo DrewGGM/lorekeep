@@ -95,6 +95,15 @@ class TurnTranscript(BaseModel):
         return _Done.model_validate(self._only("done")).completion_tokens
 
 
+class ActionOutcome(BaseModel):
+    """A player action the engine applied, or refused with its code."""
+
+    model_config = ConfigDict(frozen=True)
+
+    applied: bool
+    body: dict[str, Any]
+
+
 class Session:
     """A session on the server, addressed with its bearer token."""
 
@@ -103,11 +112,20 @@ class Session:
         self.session_id = session_id
         self._token = token
 
-    def turn(self, character_id: str, text: str, turn_id: str | None = None) -> TurnTranscript:
-        """Speak text to character_id and read the whole event stream."""
+    def turn(
+        self,
+        character_id: str,
+        text: str,
+        turn_id: str | None = None,
+        filler_reply: str | None = None,
+    ) -> TurnTranscript:
+        """Speak text to character_id and read the whole event stream. With
+        filler_reply the turn is a filler turn (eval mode only)."""
         turn_id = turn_id or str(uuid.uuid4())
-        body = {"turn_id": turn_id, "character_id": character_id, "text": text}
-        headers = {"Authorization": f"Bearer {self._token}"}
+        body: dict[str, Any] = {"turn_id": turn_id, "character_id": character_id, "text": text}
+        if filler_reply is not None:
+            body["eval"] = {"filler_reply": filler_reply}
+        headers = self._auth()
         events: list[Event] = []
         marks: dict[str, float] = {}
         start = time.perf_counter_ns()
@@ -127,6 +145,47 @@ class Session:
             done_ms=marks.get("done"),
         )
 
+    def act(self, action: dict[str, Any]) -> ActionOutcome:
+        """Run a player action. A refusal by the engine is an outcome, not
+        an error: it carries the engine's code."""
+        headers = self._auth() | {"Idempotency-Key": str(uuid.uuid4())}
+        rep = self._http.post(
+            f"/v1/sessions/{self.session_id}/actions", json=action, headers=headers
+        )
+        if rep.status_code == httpx.codes.OK:
+            return ActionOutcome(applied=True, body=rep.json())
+        if rep.status_code == httpx.codes.CONFLICT and _code(rep) == "ACTION_REJECTED":
+            return ActionOutcome(applied=False, body=rep.json())
+        raise _api_error(rep)
+
+    def state(self) -> dict[str, Any]:
+        """What the player sees now."""
+        return self._get_json("state")
+
+    def advance_clock(self, minutes: int) -> dict[str, Any]:
+        """Advance the game clock (eval mode only); the state after it."""
+        path = f"/v1/sessions/{self.session_id}/debug/clock"
+        rep = self._http.post(path, json={"minutes": minutes}, headers=self._auth())
+        if rep.status_code != httpx.codes.OK:
+            raise _api_error(rep)
+        body: dict[str, Any] = rep.json()
+        return body
+
+    def trace(self) -> list[dict[str, Any]]:
+        """The session's trace rows, in turn order (eval mode only)."""
+        rows: list[dict[str, Any]] = self._get_json("debug/trace")["turns"]
+        return rows
+
+    def _get_json(self, sub: str) -> dict[str, Any]:
+        rep = self._http.get(f"/v1/sessions/{self.session_id}/{sub}", headers=self._auth())
+        if rep.status_code != httpx.codes.OK:
+            raise _api_error(rep)
+        body: dict[str, Any] = rep.json()
+        return body
+
+    def _auth(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self._token}"}
+
 
 class Client:
     """Talks to one lorekeep server. Use it as a context manager."""
@@ -145,9 +204,10 @@ class Client:
     ) -> None:
         self._http.close()
 
-    def create_session(self) -> Session:
-        """Create a session and keep the token the server shows only once."""
-        rep = self._http.post("/v1/sessions", json={})
+    def create_session(self, switches: dict[str, Any] | None = None) -> Session:
+        """Create a session and keep the token the server shows only once.
+        switches are the evaluation switches, `arm` and `seed`."""
+        rep = self._http.post("/v1/sessions", json=switches or {})
         if rep.status_code != httpx.codes.CREATED:
             raise _api_error(rep)
         created = _Created.model_validate_json(rep.content)
@@ -155,11 +215,14 @@ class Client:
 
 
 def _api_error(rep: httpx.Response) -> ApiError:
+    return ApiError(rep.status_code, _code(rep))
+
+
+def _code(rep: httpx.Response) -> str:
     try:
-        code = str(rep.json()["error"]["code"])
+        return str(rep.json()["error"]["code"])
     except (ValueError, KeyError, TypeError):
-        code = "UNREADABLE_ERROR"
-    return ApiError(rep.status_code, code)
+        return "UNREADABLE_ERROR"
 
 
 def _parse_sse(lines: Iterator[str]) -> Iterator[Event]:

@@ -45,6 +45,7 @@ tasks:
     desc: Integration tests against the fake model
     cmds:
       - go test -tags=integration ./... -count=1
+      - uv run --frozen --directory eval pytest -m integration
 
   cover:
     desc: Coverage profile (per-package thresholds arrive in M2)
@@ -66,9 +67,9 @@ tasks:
       - uv run --frozen --directory eval lorekeep-eval smoke --twice
 
   eval:
-    desc: Live evaluation
+    desc: Live evaluation (task eval -- --suite memory-core --model qwen3:8b)
     cmds:
-      - echo "not available until T-044" && exit 1
+      - uv run --frozen --directory eval lorekeep-eval run {{.CLI_ARGS}}
 
   bench:
     desc: Decision bench against a local model (task bench -- --model qwen3:8b --check)
